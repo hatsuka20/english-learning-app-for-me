@@ -429,10 +429,10 @@ Claude デスクトップアプリにローカル MCP サーバ `eitan-mcp.exe` 
 設定ファイルの場所には注意が要る。公式文書上の場所は `%APPDATA%\Claude\claude_desktop_config.json` だが、MSIX 版では実際に読まれるファイルが `%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\Claude\` 配下になり、Edit Config ボタンが別のファイルを開くという報告がある([claude-code issue #26073](https://github.com/anthropics/claude-code/issues/26073))。そのため次のようにする。
 
 - 設定画面で両方のパスの存在を調べ、存在するものを「エクスプローラーで開く」ボタン付きで表示する。
-- アプã®設定ファイルを自動で書き換えることはしない。
+- アプリが Claude の設定ファイルを自動で書き換えることはしない。
 - フェーズ 6 で、設定ファイルを編集せずに済む `.mcpb`(デスクトップ拡張)も用意する。デスクトップ拡張はバイナリ形式の MCP サーバに対応している([Claude ヘルプセンター](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop))。
 
-Claude デスクトップアプリはツール実行の前に利用者の承認を求める。承è§きるかどうかはフェーズ 4 の実機確認で調べる。
+Claude デスクトップアプリはツール実行の前に利用者の承認を求める。承認を省略できるかどうかはフェーズ 4 の実機確認で調べる。
 
 ## 10. 開発環境とビルド
 
@@ -441,7 +441,7 @@ Claude デスクトップアプリはツール実行の前に利用者の承認�
 ### 方針
 
 - リポジトリは WSL のファイルシステム(例 `~/src/eitan`)に置く。`/mnt/c` 配下はファイル操作が遅い。
-- ロジックは `eitan-core` ループは WSL 上の `cargo test -p eitan-core` で回る。
+- ロジックは `eitan-core` に集めてあるので、日常の開発ループは WSL 上の `cargo test -p eitan-core` で回る。
 - トレイ・ポップアップ・自動起動は Windows 実機でしか確認できない。確認手順は `docs/MANUAL_TEST.md` にまとめる。
 - 画面の見た目は、WSL で `npm run dev` を起動してブラウザで確認する。Tauri コマンドは `src/lib/api.mock.ts` で差し替える。
 
@@ -449,10 +449,10 @@ Claude デスクトップアプリはツール実行の前に利用者の承認�
 
 | 方法 | 用途 | 備考 |
 | --- | --- | --- |
-| GitHub Actions `windows-latest` + `tauri-appaction` | 正式なビルド。PR ごとに artifact、`v*` タグで Release | Windows 上のネイティブビルド |
+| GitHub Actions `windows-latest` + `tauri-apps/tauri-action` | 正式なビルド。PR ごとに artifact、`v*` タグで Release | Windows 上のネイティブビルド |
 | WSL から `cargo-xwin` でクロスビルド | 手元での素早い確認 | Tauri 公式は検証が少ない「最後の手段」と位置づけている。NSIS インストーラのみ、MSVC ターゲットのみ([Build Windows apps on Linux and macOS](https://v2.tauri.app/distribute/windows-installer/#build-windows-apps-on-linux-and-macos)) |
 
-クロスビルドが 30 分で通らI の artifact を `gh run download` で取得して実機確認する運用に切り替える。
+クロスビルドが 30 分で通らなければ深追いしない。CI の artifact を `gh run download` で取得して実機確認する運用に切り替える。
 
 ### 開発コンテナ
 
@@ -468,18 +468,18 @@ scripts/build-win.sh   # クロスビルド。内部で scripts/dev.sh を使う
 
 ### 手元での実行
 
-- `scripts/build-win.sh`: 上記のクロスビã行し、`eitan-mcp.exe` も同じターゲットでビルドする。
+- `scripts/build-win.sh`: 上記のクロスビルドを実行し、`eitan-mcp.exe` も同じターゲットでビルドする。
 - `scripts/run-win.sh`: 生成した exe を `/mnt/c/Users/<ユーザー名>/eitan-dev/` にコピーし、WSL から起動する。`--db` 引数で開発用 DB を指定し、本番の DB と分ける。
 - Windows 11 には WebView2 が標準で入っているため、ランタイムの追加インストールは不要([WebView2](https://v2.tauri.app/start/prerequisites/#webview2))。
 
 ### GitHub と CI
 
-- ブランチ: 1 フェーãhase-N-<名前>`)= 1 プルリクエスト。`main` へは PR 経由でのみ入れる。
+- ブランチ: 1 フェーズ = 1 ブランチ(`phase-N-<名前>`)= 1 プルリクエスト。`main` へは PR 経由でのみ入れる。
 - `ci.yml`(push と PR で実行):
   - `ubuntu-latest`: `cargo fmt --check`、`cargo clippy -- -D warnings`、`cargo test --workspace`、`npm run typecheck`、`npm run lint`、`npm test`
   - `windows-latest`: `tauri build` を実行し、インストーラと `eitan-mcp.exe` を artifact に保存
 - `release.yml`(`v*` タグで実行): `tauri-action` で NSIS インストーラを GitHub Release に添付する。
-- ã²名はしない。初回実行時に SmartScreen の警告が出ることを許容する。
+- コード署名はしない。初回実行時に SmartScreen の警告が出ることを許容する。
 
 ## 11. 実装フェーズ
 
@@ -488,14 +488,14 @@ scripts/build-win.sh   # クロスビルド。内部で scripts/dev.sh を使う
 | フェーズ | 内容 | 完了時の状態 | 版 |
 | --- | --- | --- | --- |
 | 0 | 土台とビルド経路の検証 | 空のトレイアプリが Windows 11 で起動する | – |
-| 1 | core(DB・日程計算・ク) | ロジックがテスト付きでそろう | – |
+| 1 | core(DB・日程計算・クイズ生成) | ロジックがテスト付きでそろう | – |
 | 2 | 登録・一覧・手動復習の画面 | 手で登録して手で復習できる | – |
 | 3 | 常駐とポップアップ | 最低機能が完成 | v0.1.0 |
 | 4 | MCP サーバと Claude 連携 | Claude との会話から登録できる | v0.2.0 |
 | 5 | 出題形式の追加と操作の簡素化 | 3 形式・6 択・ショートカット登録 | v0.3.0 |
 | 6 | 仕上げ | バックアップ、配布、`.mcpb` | v1.0.0 |
 
-### フェーズ 0: 土å«ド経路の検証
+### フェーズ 0: 土台とビルド経路の検証
 
 作業:
 
@@ -504,7 +504,7 @@ scripts/build-win.sh   # クロスビルド。内部で scripts/dev.sh を使う
 - `CLAUDE.md`、`docs/PLAN.md`、`docs/MANUAL_TEST.md`、`.gitignore`、`README.md` を置く。
 - `ci.yml` を作る(ubuntu の検査と windows のビルド)。
 - トレイアイコンと「終了」メニューだけを持つアプリにする。
-- `scripts/build-win.sh` と `scripts/run-クロスビルドを試す。
+- `scripts/build-win.sh` と `scripts/run-win.sh` を作り、クロスビルドを試す。
 
 受け入れ条件:
 
@@ -513,7 +513,7 @@ scripts/build-win.sh   # クロスビルド。内部で scripts/dev.sh を使う
 - [ ] CI の artifact、またはクロスビルドの exe が Windows 11 で起動し、トレイにアイコンが出る(要実機確認)
 - [ ] クロスビルドの成否と、以後の実機確認にどちらの経路を使うかを `README.md` に記録してある
 
-##core
+### フェーズ 1: core
 
 作業:
 
@@ -527,7 +527,7 @@ scripts/build-win.sh   # クロスビルド。内部で scripts/dev.sh を使う
 
 受け入れ条件:
 
--2 章の core のテスト項目がすべて実装され、通る
+- [ ] 12 章の core のテスト項目がすべて実装され、通る
 - [ ] core が `tauri` と `rmcp` に依存していない
 - [ ] core の中で現在時刻と乱数を直接取得していない
 
@@ -537,7 +537,7 @@ scripts/build-win.sh   # クロスビルド。内部で scripts/dev.sh を使う
 
 - 8 章の Tauri コマンドを実装する(`snooze`、`export_data`、`import_data`、`mcp_setup_info` は後のフェーズ)。
 - メインウィンドウの登録タブ・一覧タブと、最小限の設定タブを作る。
-- クイズウィンドの「今すぐ復習」から開く。
+- クイズウィンドウを作り、トレイメニューの「今すぐ復習」から開く。
 - 実機確認用に、学習日を N 日進める設定 `debug_day_offset` を用意する(デバッグビルドのみ)。
 - `src/lib/api.mock.ts` を作り、ブラウザ単体で画面を確認できるようにする。
 
@@ -545,7 +545,7 @@ scripts/build-win.sh   # クロスビルド。内部で scripts/dev.sh を使う
 
 - [ ] 単語とタグを登録でき、アプリを再起動しても一覧に残る(要実機確認)
 - [ ] 日本語入力(IME)で訳とタグを入力できる(要実機確認)
-- [ ] 学習日を 1 日進めるとカードã¨次回出題日が先に延びる
+- [ ] 学習日を 1 日進めるとカードが出題され、正解すると次回出題日が先に延びる
 - [ ] 不正解にすると同じ日のうちに再出題される
 - [ ] 選択から次の問題まで、マウスクリックだけで進められる
 
@@ -555,7 +555,7 @@ scripts/build-win.sh   # クロスビルド。内部で scripts/dev.sh を使う
 
 - 7 章の常駐動作(自動起動、多重起動防止、トレイメニュー、ウィンドウを閉じても終了しない)。
 - 出題タイマーと 6 つの条件判定。判定ロジックは core に純粋関数として置き、テストする。
-- フーン検知(`windows` クレート、`cfg(windows)` で分岐し、他 OS では常に「出してよい」を返す)。
+- フルスクリーン検知(`windows` クレート、`cfg(windows)` で分岐し、他 OS では常に「出してよい」を返す)。
 - クイズウィンドウの右下配置、最前面、フォーカスを奪わない表示、自動クローズ。
 - 休止、静音時間帯、設定タブの残りの項目。
 
@@ -563,7 +563,7 @@ scripts/build-win.sh   # クロスビルド。内部で scripts/dev.sh を使う
 
 - [ ] PC 再起動後、ログインするとトレイに常駐する
 - [ ] 期日のカードがあると、設定した間隔で右下にクイズが出る
-- [ 入力中にポップアップが出ても、入力が途切れない
+- [ ] エディタで文字を入力中にポップアップが出ても、入力が途切れない
 - [ ] フルスクリーンのゲームまたは動画の再生中は出ず、終了後に出る
 - [ ] 「あとで」「1 時間休止」が効く
 - [ ] スリープから復帰した翌日に、新しい学習日のカードが出る
@@ -574,14 +574,14 @@ scripts/build-win.sh   # クロスビルド。内部で scripts/dev.sh を使う
 作業:
 
 - 9 章の 5 ツールを `eitan-mcp` に実装する。
-- `eitan-mcp.exe` をアプ同梱し、起動時に `%USERPROFILE%\.eitan\bin\` へ配置する。
+- `eitan-mcp.exe` をアプリに同梱し、起動時に `%USERPROFILE%\.eitan\bin\` へ配置する。
 - 設定タブに Claude 連携の節(スニペット、コピー、設定ファイル候補の表示)を作る。
 - クイズ生成でカード固有の誤答選択肢を優先する。
 
 受け入れ条件:
 
 - [ ] 子プロセスとして起動した `eitan-mcp` に対し、初期化、ツール一覧、`add_cards` の呼び出しが成功する統合テストが通る
-- [ ] アプリが起動中でも MCP サーバから書き込めã¸き込みのテスト)
+- [ ] アプリが起動中でも MCP サーバから書き込める(2 接続同時書き込みのテスト)
 - [ ] Claude デスクトップアプリのツール一覧に `eitan` が出る(要実機確認)
 - [ ] Claude に単語の意味を尋ねて登録させると、アプリの一覧にタグと誤答選択肢付きで出る(要実機確認)
 - [ ] MCP サーバが書いた DB とアプリが読む DB が同じファイルである(要実機確認)
@@ -590,7 +590,7 @@ scripts/build-win.sh   # クロスビルド。内部で scripts/dev.sh を使う
 
 作業:
 
-- `ja_to_en` と `cloze` の生成、形式のローテーショãごとのオン・オフ設定。
+- `ja_to_en` と `cloze` の生成、形式のローテーション、形式ごとのオン・オフ設定。
 - 6 択表示。
 - 登録タブの穴埋め対象指定。
 - グローバルショートカットとクリップボード取り込み。
@@ -600,7 +600,7 @@ scripts/build-win.sh   # クロスビルド。内部で scripts/dev.sh を使う
 
 - [ ] 3 形式それぞれについて、正解が必ず 1 つだけ含まれることをテストで確認している
 - [ ] 穴埋めは `cloze_target` を持つカードだけに出る
-- [ ] ブラウザで英単語をコピーしてショートカットを押すと、英èく(要実機確認)
+- [ ] ブラウザで英単語をコピーしてショートカットを押すと、英語欄に入った状態で登録タブが開く(要実機確認)
 
 ### フェーズ 6: 仕上げ
 
@@ -614,7 +614,7 @@ scripts/build-win.sh   # クロスビルド。内部で scripts/dev.sh を使う
 受け入れ条件:
 
 - [ ] タグ `v1.0.0` の push でインストーラが Release に添付される
-- [ ] エクスã©ºの DB にインポートすると、カード・タグ・復習状態が元と一致する
+- [ ] エクスポートしたファイルを空の DB にインポートすると、カード・タグ・復習状態が元と一致する
 - [ ] 新しい Windows ユーザーで、README の手順だけでインストールから Claude 連携まで完了する(要実機確認)
 
 ## 12. テスト方針
@@ -625,21 +625,21 @@ scripts/build-win.sh   # クロスビルド。内部で scripts/dev.sh を使う
 
 | 対象 | 確認すること |
 | --- | --- |
-|切りで 03:59 は前日、04:00 は当日になる |
+| 学習日 | 04:00 区切りで 03:59 は前日、04:00 は当日になる |
 | `schedule` | 未回答 + Good で期日が翌日以降になる。Again の間隔は Good 以下。Easy の間隔は Good 以上。間隔が 1 以上 `max_interval_days` 以下に収まる |
 | `schedule` | Good を繰り返すと間隔が単調に伸びる。途中の Again で短くなり `lapses` が増える |
 | 当日キュー | 期日前・休止中のカードを含まない。`daily_limit` を超えない。古い期日が先に出る |
-| 当æ 分後に再び出題可能になる。再出題への回答で `srs_state` が変わらない |
+| 当日再出題 | 不正解カードが 10 分後に再び出題可能になる。再出題への回答で `srs_state` が変わらない |
 | クイズ生成 | 正解が 1 つだけ含まれる。選択肢に重複がない。カード固有の誤答が優先される。不足時の縮退と `self` への切り替え。同じシードで同じ結果になる |
 | カード | `english_norm` による重複検出。カード削除でタグ付け・誤答・状態・ログが消える |
-| マイグレーション | 空の DB に適用できる。2 回果が変わらない |
+| マイグレーション | 空の DB に適用できる。2 回実行しても結果が変わらない |
 | 同時アクセス | 同じファイルへの 2 接続からの書き込みが両方成功する(一時ファイルを使う) |
 | ポップアップ判定 | 7 章の 6 条件それぞれについて、満たさないときに出さない |
 
 ### そのほか
 
 - `eitan-mcp`: 実行ファイルを子プロセスとして起動し、`rmcp` のクライアント機能で初期化・ツール一覧・各ツールの呼び出しを確認する。
-- 画面: `tsc --noEmit`、ESLint、Vitestイズ画面の状態遷移(未回答 → 正解 / 不正解 → 次へ)だけを対象にする。
+- 画面: `tsc --noEmit`、ESLint、Vitest。Vitest はクイズ画面の状態遷移(未回答 → 正解 / 不正解 → 次へ)だけを対象にする。
 - 実機確認: 11 章で「要実機確認」とした項目を `docs/MANUAL_TEST.md` に手順として書き、フェーズごとに依頼者が実施する。
 
 ## 13. Claude Code 向け指示
@@ -649,7 +649,7 @@ scripts/build-win.sh   # クロスビルド。内部で scripts/dev.sh を使う
 ```text
 # eitan
 
-Windows 11 常駐の英語学習ツール。仕様と計ç にある。
+Windows 11 常駐の英語学習ツール。仕様と計画は docs/PLAN.md にある。
 作業を始める前に、対象フェーズの節と、そこから参照される章を読むこと。
 
 ## 構成
@@ -660,7 +660,7 @@ Windows 11 常駐の英語学習ツール。仕様と計ç にある。
 
 ## コマンド
 - cargo test --workspace
-- cargo fmt --all && cargo clippworkspace --all-targets -- -D warnings
+- cargo fmt --all && cargo clippy --workspace --all-targets -- -D warnings
 - npm run typecheck && npm run lint && npm test
 - scripts/build-win.sh   # Windows 向けクロスビルド
 - scripts/run-win.sh     # ビルドした exe を Windows 側で起動
@@ -668,19 +668,20 @@ Windows 11 常駐の英語学習ツール。仕様と計ç にある。
 ## 規約
 - ロジックは必ず eitan-core に置き、テストを同じ PR に含める
 - Tauri コマンドと MCP ツールは core の関数を呼ぶだけの薄い層にする
-- 現在時刻と乱数は引数で受け取る。core の中で Utc::now() や thread_rng() を直接呼ば eitan-mcp は stdout に MCP メッセージ以外を書かない。println! 禁止、ログは stderr
+- 現在時刻と乱数は引数で受け取る。core の中で Utc::now() や thread_rng() を直接呼ばない
+- eitan-mcp は stdout に MCP メッセージ以外を書かない。println! 禁止、ログは stderr
 - スキーマ変更は migrations/ に連番ファイルを追加する。既存ファイルは書き換えない
 - 依存クレートは cargo add で最新安定版を入れる。API は docs.rs と公式リポジトリの
   examples で確認してから書く。特に tauri 2・rmcp・fsrs は版による差が大きい
 - テストと起動時の初期化以外で unwrap / expect を使わない
-- ç­とコードコメントは英語
+- 画面の文言は日本語。識別子とコードコメントは英語
 
 ## 進め方
 - 1 フェーズ = 1 ブランチ(phase-N-<name>)= 1 PR
 - PR の説明に、PLAN.md の受け入れ条件をチェックリストで転記する
 - Windows 実機でしか確認できない項目は「要実機確認」として列挙し、確認済みと書かない
 - クロスビルドの失敗に 30 分以上かけない。CI の windows ビルドに切り替えて報告する
-- PLAN.md と食い違う実装が必要になったら、実装前に理由をる
+- PLAN.md と食い違う実装が必要になったら、実装前に理由を述べて確認を求める
 - PLAN.md の「仮定」と未決事項は、既定値のまま実装して設定で変えられるようにする
 ```
 
@@ -693,7 +694,7 @@ docs/PLAN.md を読み、フェーズ 0 を実装してください。
 
 ## 14. リスクと未決事項
 
-最大のリスクは、WSL で開発しながら Windows 固有の挙動をçる。フェーズ 0 で先に検証する。
+最大のリスクは、WSL で開発しながら Windows 固有の挙動を確認する経路である。フェーズ 0 で先に検証する。
 
 | リスク | 対処 |
 | --- | --- |
@@ -701,11 +702,13 @@ docs/PLAN.md を読み、フェーズ 0 を実装してください。
 | MSIX 版 Claude デスクトップアプリで設定ファイルの場所が文書と違う | 設定画面で実在するファイルを案内する。フェーズ 6 で `.mcpb` を用意する |
 | MCP サーバとアプリが別の DB ファイルを見る | DB と exe を AppData の外(`%USERPROFILE%\.eitan\`)に置く。フェーズ 4 の受け入れ条件で確認する |
 | フォーカスを奪わないウィンドウ表示が Tauri で期待どおり動かない | フェーズ 3 で検証する。不可なら Windows のトースト通知を出し、クリックでクイズを開く方式に切り替える |
-| `fsrs` と `rmcp` は更新が速く、API が変わりやすい | `Cargo.lock` で固定する。core 内のラッパーけ使う |
+| `fsrs` と `rmcp` は更新が速く、API が変わりやすい | `Cargo.lock` で固定する。core 内のラッパー越しにだけ使う |
 | 選択式は当て推量で正解できる | 「わからない」ボタン、6 択設定、Claude が作る紛らわしい誤答で緩和する |
 | カードが少ないうちは誤答候補が足りない | 8 章の縮退規則(選択肢数を減らす、自己申告形式)で出題を止めない |
 | コード署名がなく SmartScreen の警告が出る | 個人利用のため許容する |
-| DB ファイルの破損・誤削除 | フェーズ 6 で日次バックアップとエクスポã 未決事項
+| DB ファイルの破損・誤削除 | フェーズ 6 で日次バックアップとエクスポートを入れる |
+
+### 未決事項
 
 どれも既定値のまま実装を進められる。変えたいものだけ指示すればよい。
 
@@ -721,16 +724,15 @@ docs/PLAN.md を読み、フェーズ 0 を実装してください。
 
 | 対象 | ページ |
 | --- | --- |
-| Tauri: Windows 向けクロスビルド | [Windows Installer – Build Windows apps on Linux and macOS](https://v2.tauri.app/distribute/windows-installer/#build-win-apps-on-linux-and-macos) |
+| Tauri: Windows 向けクロスビルド | [Windows Installer – Build Windows apps on Linux and macOS](https://v2.tauri.app/distribute/windows-installer/#build-windows-apps-on-linux-and-macos) |
 | Tauri: 開発環境の依存 | [Prerequisites – Linux](https://v2.tauri.app/start/prerequisites/#linux) |
 | Tauri: トレイ | [System Tray](https://v2.tauri.app/learn/system-tray/) |
 | Tauri: プラグイン | [Features & Recipes](https://v2.tauri.app/plugin/)、[Autostart](https://v2.tauri.app/plugin/autostart) |
 | FSRS: Rust 実装 | [fsrs クレート](https://docs.rs/crate/fsrs/latest)、[MemoryState](https://docs.rs/fsrs/latest/fsrs/struct.MemoryState.html) |
-| FSRS: ã´リズムの式 | [The Algorithm – FSRS-7](https://github.com/open-spaced-repetition/awesome-fsrs/wiki/The-Algorithm#fsrs-7) |
+| FSRS: アルゴリズムの式 | [The Algorithm – FSRS-7](https://github.com/open-spaced-repetition/awesome-fsrs/wiki/The-Algorithm#fsrs-7) |
 | FSRS: 概要と SM-2 との比較 | [Anki FAQ – FSRS](https://docs.ankiweb.net/faqs/what-spaced-repetition-algorithm#fsrs) |
 | MCP: Rust SDK | [rmcp クレート](https://docs.rs/crate/rmcp) |
-| MCP: Claude デスクトップアプリへのローカルサーバ登録 | [Connect to local MCP servers](https://modelcontextprotocol.io/docs/develop/connect-local-servers#installitem-server) |
+| MCP: Claude デスクトップアプリへのローカルサーバ登録 | [Connect to local MCP servers](https://modelcontextprotocol.io/docs/develop/connect-local-servers#installing-the-filesystem-server) |
 | MCP: デスクトップ拡張 (`.mcpb`) | [Getting Started with Local MCP Servers on Claude Desktop](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop) |
 | MSIX 版の設定ファイルパスの問題 | [anthropics/claude-code issue #26073](https://github.com/anthropics/claude-code/issues/26073) |
 | cargo-xwin | [cargo-xwin クレート](https://docs.rs/crate/cargo-xwin/latest) |
-
