@@ -29,8 +29,8 @@ scripts/run-win.sh     # %USERPROFILE%\eitan-dev にコピーして起動
 
 | 経路 | 結果 | 用途 |
 | --- | --- | --- |
-| コンテナから `cargo-xwin` でクロスビルド | 成功。約 2 分。生成した exe が Windows 11 で起動した | 以後の実機確認 |
-| GitHub Actions `windows-latest` | 未実行(最初の PR で確認する) | 正式なビルドと配布 |
+| コンテナから `cargo-xwin` でクロスビルド | 成功。約 2 分。生成した exe が Windows 11 で起動し、トレイの表示と「終了」を確認した | 以後の実機確認 |
+| GitHub Actions `windows-latest` | 成功。約 4 分 | 正式なビルドと配布 |
 
 クロスビルドが通らなくなったら、CI の artifact `eitan-windows-x64` を使う。
 
