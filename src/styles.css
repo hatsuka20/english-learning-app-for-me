@@ -276,6 +276,29 @@ tbody tr:hover {
   max-width: 620px;
 }
 
+.settings h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.settings h2:not(:first-child) {
+  margin-top: 12px;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.quiet-hours {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-height: 38px;
+}
+
 .setting {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -298,9 +321,21 @@ tbody tr:hover {
 .quiz {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  min-height: 100vh;
-  padding: 12px 16px 16px;
+  gap: 10px;
+  height: 100vh;
+  padding: 8px 16px 14px;
+}
+
+/* Scrolls for long texts, so that the buttons below always stay in view. */
+.quiz-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0 -16px;
+  padding: 2px 16px;
 }
 
 .quiz-message {
@@ -311,6 +346,8 @@ tbody tr:hover {
 }
 
 .quiz-header {
+  cursor: default;
+  user-select: none;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -344,7 +381,7 @@ tbody tr:hover {
 }
 
 .choice {
-  min-height: 56px;
+  min-height: 48px;
   padding: 8px 10px;
   overflow-wrap: anywhere;
 }

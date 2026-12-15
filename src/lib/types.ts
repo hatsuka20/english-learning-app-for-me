@@ -74,6 +74,10 @@ export interface Settings {
   day_start_hour: number;
   choice_count: number;
   popup_interval_min: number;
+  session_size: number;
+  /** Local times as HH:MM:SS. */
   quiet_hours: { start: string; end: string } | null;
+  pause_in_fullscreen: boolean;
+  autostart_configured: boolean;
   debug_day_offset: number;
 }

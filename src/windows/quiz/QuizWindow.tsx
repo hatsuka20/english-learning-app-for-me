@@ -3,22 +3,37 @@ import { api, errorMessage } from "../../lib/api";
 import type { Quiz, Rating } from "../../lib/types";
 import { AnswerDetails } from "./AnswerDetails";
 import { initialSession, reduce } from "./session";
+import { useIdleTimeout } from "./useIdleTimeout";
 
 const AUTO_ADVANCE_MS = 1500;
+const IDLE_CLOSE_MS = 5 * 60 * 1000;
 
-export function QuizWindow() {
+interface Props {
+  /** Opened by the timer: ends after a few cards and closes instead of showing a summary. */
+  isPopup: boolean;
+}
+
+export function QuizWindow({ isPopup }: Props) {
   const [session, dispatch] = useReducer(reduce, initialSession);
   const askedAt = useRef(0);
   const elapsedMs = useRef(0);
   /** The one review sent for the current quiz. */
   const submission = useRef<Promise<void> | null>(null);
+  const askedCount = useRef(0);
+
+  useIdleTimeout(() => void api.closeWindow(), IDLE_CLOSE_MS);
 
   useEffect(() => {
     if (session.phase !== "loading") return;
     let stale = false;
-    Promise.all([api.nextQuiz(), api.dueSummary()]).then(
-      ([quiz, summary]) => {
+    Promise.all([api.nextQuiz(), api.dueSummary(), api.getSettings()]).then(
+      ([quiz, summary, settings]) => {
         if (stale) return;
+        if (isPopup && (!quiz || askedCount.current >= settings.session_size)) {
+          void api.closeWindow();
+          return;
+        }
+        askedCount.current += 1;
         submission.current = null;
         askedAt.current = performance.now();
         dispatch({ type: "loaded", quiz, remaining: summary.remaining_today });
@@ -30,7 +45,7 @@ export function QuizWindow() {
     return () => {
       stale = true;
     };
-  }, [session.phase]);
+  }, [session.phase, isPopup]);
 
   /** Only the first call per quiz sends anything; later calls wait for the same request. */
   const submit = useCallback((quiz: Quiz, rating: Rating) => {
@@ -128,40 +143,44 @@ export function QuizWindow() {
   const isSelfReport = quiz.correct_index === null;
   return (
     <main className="quiz">
-      <header className="quiz-header">
+      <header className="quiz-header" data-tauri-drag-region>
         <span>残り {remaining} 問</span>
         <button className="quiet" onClick={() => void close()}>
           あとで
         </button>
       </header>
 
-      <div className="prompt">
-        <p className={quiz.card.kind === "sentence" ? "prompt-text sentence" : "prompt-text"}>
-          {quiz.prompt}
-        </p>
-        {session.phase === "asking" && quiz.card.context && (
-          <p className="prompt-context">{quiz.card.context}</p>
-        )}
-      </div>
-
-      {!isSelfReport && (
-        <div className="choices">
-          {quiz.choices.map((choice, index) => (
-            <button
-              key={choice}
-              className={choiceClass(
-                index,
-                quiz,
-                session.phase === "answered" ? session.selected : undefined,
-              )}
-              disabled={session.phase !== "asking"}
-              onClick={() => answer(quiz, index)}
-            >
-              {choice}
-            </button>
-          ))}
+      <div className="quiz-body">
+        <div className="prompt">
+          <p className={quiz.card.kind === "sentence" ? "prompt-text sentence" : "prompt-text"}>
+            {quiz.prompt}
+          </p>
+          {session.phase === "asking" && quiz.card.context && (
+            <p className="prompt-context">{quiz.card.context}</p>
+          )}
         </div>
-      )}
+
+        {!isSelfReport && (
+          <div className="choices">
+            {quiz.choices.map((choice, index) => (
+              <button
+                key={choice}
+                className={choiceClass(
+                  index,
+                  quiz,
+                  session.phase === "answered" ? session.selected : undefined,
+                )}
+                disabled={session.phase !== "asking"}
+                onClick={() => answer(quiz, index)}
+              >
+                {choice}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {session.phase !== "asking" && <AnswerDetails card={quiz.card} />}
+      </div>
 
       {session.phase === "asking" && (
         <div className="actions">
@@ -180,8 +199,6 @@ export function QuizWindow() {
           )}
         </div>
       )}
-
-      {session.phase !== "asking" && <AnswerDetails card={quiz.card} />}
 
       {session.phase === "revealed" && (
         <div className="actions">

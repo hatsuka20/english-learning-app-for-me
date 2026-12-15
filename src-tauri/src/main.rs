@@ -1,7 +1,10 @@
 // Prevents an additional console window on Windows in release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod autostart;
 mod commands;
+mod fullscreen;
+mod scheduler;
 mod state;
 mod tray;
 mod windows;
@@ -9,13 +12,30 @@ mod windows;
 use std::path::PathBuf;
 
 use eitan_core::db;
-use tauri::{Manager, RunEvent};
+use tauri::{AppHandle, Manager, RunEvent, WindowEvent};
 
 use crate::state::AppState;
 
 #[allow(clippy::expect_used)] // Startup failure is unrecoverable.
 fn main() {
-    tauri::Builder::default()
+    let db_argument = db_argument();
+    let mut builder = tauri::Builder::default();
+    // `--db` marks a development run. It must be able to run next to an installed eitan.
+    if db_argument.is_none() {
+        // The single-instance plugin has to come first.
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            windows::show_main(app);
+        }));
+        if !cfg!(debug_assertions) {
+            builder = builder.plugin(tauri_plugin_autostart::Builder::new().build());
+        }
+    }
+    builder
+        .plugin(
+            tauri_plugin_log::Builder::new()
+                .level(log::LevelFilter::Info)
+                .build(),
+        )
         .invoke_handler(tauri::generate_handler![
             commands::add_card,
             commands::update_card,
@@ -28,14 +48,21 @@ fn main() {
             commands::due_summary,
             commands::get_settings,
             commands::set_settings,
+            commands::get_autostart,
+            commands::set_autostart,
         ])
         .setup(|app| {
-            app.manage(AppState::open(&db::default_db_path(db_argument())?)?);
-            tray::init(app.handle())?;
-            if cfg!(debug_assertions) {
-                windows::show(app.handle(), windows::Screen::Add);
+            start(app.handle(), db_argument)
+                .inspect_err(|error| log::error!("cannot start: {error}"))
+        })
+        .on_window_event(|window, event| {
+            if window.label() == windows::QUIZ && matches!(event, WindowEvent::Destroyed) {
+                let app = window.app_handle().clone();
+                tauri::async_runtime::spawn_blocking(move || {
+                    scheduler::quiz_closed(&app);
+                    tray::refresh(&app);
+                });
             }
-            Ok(())
         })
         .build(tauri::generate_context!())
         .expect("failed to start the eitan app")
@@ -48,6 +75,19 @@ fn main() {
                 api.prevent_exit();
             }
         });
+}
+
+fn start(app: &AppHandle, db_argument: Option<PathBuf>) -> Result<(), Box<dyn std::error::Error>> {
+    app.manage(AppState::open(&db::default_db_path(db_argument)?)?);
+    tray::init(app)?;
+    if let Err(error) = autostart::enable_on_first_run(app) {
+        log::error!("cannot turn on autostart: {error}");
+    }
+    scheduler::start(app.clone());
+    if cfg!(debug_assertions) {
+        windows::show_main(app);
+    }
+    Ok(())
 }
 
 /// The value of `--db <path>`.

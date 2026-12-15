@@ -10,5 +10,6 @@ function subscribe(onChange: () => void) {
 /** Both windows load this page. The URL hash, set by src-tauri/src/windows.rs, picks the screen. */
 export default function App() {
   const route = useSyncExternalStore(subscribe, () => location.hash.slice(1));
-  return route === "quiz" ? <QuizWindow /> : <MainWindow route={route} />;
+  const [screen, mode] = route.split("/");
+  return screen === "quiz" ? <QuizWindow isPopup={mode === "popup"} /> : <MainWindow route={route} />;
 }

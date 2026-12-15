@@ -131,7 +131,43 @@ test("settings are saved, and shown again when the tab is reopened", async ({ pa
   await page.getByLabel("目標保持率").fill("85");
   await page.getByRole("button", { name: "保存" }).click();
   await expect(page.getByRole("status")).toHaveText("保存しました。");
+  await expect(page.getByRole("status")).toBeInViewport({ ratio: 1 });
   await page.getByRole("link", { name: "一覧" }).click();
   await page.getByRole("link", { name: "設定" }).click();
   await expect(page.getByLabel("目標保持率")).toHaveValue("85");
+});
+
+test("quiet hours can be turned on, edited and turned off", async ({ page }) => {
+  const enabled = page.getByLabel("静音時間帯");
+  const save = async () => {
+    await page.getByRole("button", { name: "保存" }).click();
+    await expect(page.getByRole("status")).toHaveText("保存しました。");
+    await page.getByRole("link", { name: "一覧" }).click();
+    await page.getByRole("link", { name: "設定" }).click();
+  };
+  await page.goto("/#settings");
+  await expect(enabled).not.toBeChecked();
+  await enabled.check();
+  await expect(page.getByLabel("開始")).toHaveValue("23:00");
+  await page.getByLabel("終了").fill("06:30");
+  await save();
+  await expect(enabled).toBeChecked();
+  await expect(page.getByLabel("開始")).toHaveValue("23:00");
+  await expect(page.getByLabel("終了")).toHaveValue("06:30");
+  await enabled.uncheck();
+  await save();
+  await expect(enabled).not.toBeChecked();
+  await expect(page.getByLabel("開始")).toHaveCount(0);
+});
+
+test("autostart can be turned off", async ({ page }) => {
+  await page.goto("/#settings");
+  const autostart = page.getByLabel("Windows の起動時に常駐する");
+  await expect(autostart).toBeChecked();
+  await autostart.uncheck();
+  await page.getByRole("button", { name: "保存" }).click();
+  await expect(page.getByRole("status")).toHaveText("保存しました。");
+  await page.getByRole("link", { name: "一覧" }).click();
+  await page.getByRole("link", { name: "設定" }).click();
+  await expect(autostart).not.toBeChecked();
 });

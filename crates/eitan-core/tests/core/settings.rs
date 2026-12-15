@@ -17,6 +17,9 @@ fn defaults_match_the_plan() {
     assert_eq!(s.choice_count, 4);
     assert_eq!(s.popup_interval_min, 30);
     assert_eq!(s.quiet_hours, None);
+    assert_eq!(s.session_size, 5);
+    assert!(s.pause_in_fullscreen);
+    assert!(!s.autostart_configured);
     assert_eq!(s.debug_day_offset, 0);
 }
 
@@ -92,6 +95,18 @@ fn out_of_range_values_are_rejected_and_nothing_is_saved() {
         },
         Settings {
             choice_count: 5,
+            ..d()
+        },
+        Settings {
+            session_size: 0,
+            ..d()
+        },
+        Settings {
+            session_size: 51,
+            ..d()
+        },
+        Settings {
+            popup_interval_min: 1441,
             ..d()
         },
         Settings {
