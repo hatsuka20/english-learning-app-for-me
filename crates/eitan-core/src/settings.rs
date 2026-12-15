@@ -17,6 +17,8 @@ pub struct Settings {
     pub choice_count: u8,
     pub popup_interval_min: u32,
     pub quiet_hours: Option<QuietHours>,
+    /// Moves the clock forward for manual testing. Only debug builds of the app apply it.
+    pub debug_day_offset: u32,
 }
 
 /// Half-open local time range `[start, end)`. It may cross midnight.
@@ -46,6 +48,7 @@ impl Default for Settings {
             choice_count: 4,
             popup_interval_min: 30,
             quiet_hours: None,
+            debug_day_offset: 0,
         }
     }
 }
@@ -65,6 +68,7 @@ impl Settings {
             ("day_start_hour", self.day_start_hour <= 23),
             ("choice_count", matches!(self.choice_count, 4 | 6)),
             ("popup_interval_min", self.popup_interval_min >= 1),
+            ("debug_day_offset", self.debug_day_offset <= 3650),
         ];
         match checks.iter().find(|(_, valid)| !valid) {
             Some((name, _)) => Err(Error::Invalid(format!("{name} is out of range"))),

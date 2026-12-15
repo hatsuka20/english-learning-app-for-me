@@ -41,6 +41,9 @@ pub struct Card {
     pub created_at: String,
     pub updated_at: String,
     pub due_date: NaiveDate,
+    /// First answers of a study day. Retries on the same day are left out.
+    pub review_count: u32,
+    pub correct_count: u32,
     pub tags: Vec<String>,
     pub distractors_ja: Vec<String>,
     pub distractors_en: Vec<String>,
@@ -106,6 +109,9 @@ pub fn add(conn: &mut Connection, clock: &dyn Clock, new: &NewCard) -> Result<Ad
     let japanese = required(&new.japanese, "japanese")?;
     let now = clock.now();
     let created_at = clock::timestamp(now);
+    let context = optional(new.context.as_deref());
+    let cloze_target = optional(new.cloze_target.as_deref())
+        .or_else(|| default_cloze_target(new.kind, english, context));
 
     let tx = db::write_tx(conn)?;
     if let Some(id) = find_by_english(&tx, english)? {
@@ -120,8 +126,8 @@ pub fn add(conn: &mut Connection, clock: &dyn Clock, new: &NewCard) -> Result<Ad
             english,
             normalize(english),
             japanese,
-            optional(new.context.as_deref()),
-            optional(new.cloze_target.as_deref()),
+            context,
+            cloze_target,
             optional(new.note.as_deref()),
             new.origin,
             &created_at,
@@ -190,18 +196,26 @@ pub fn update(
     fn text<'a>(new: &'a Option<String>, current: &'a Option<String>) -> Option<&'a str> {
         optional(new.as_ref().or(current.as_ref()).map(String::as_str))
     }
+    let kind = update.kind.unwrap_or(current.kind);
+    let context = text(&update.context, &current.context);
+    let mut cloze_target = text(&update.cloze_target, &current.cloze_target);
+    if update.context.is_some() && update.cloze_target.is_none() {
+        cloze_target = cloze_target
+            .filter(|target| context.is_some_and(|context| context.contains(target)))
+            .or_else(|| default_cloze_target(kind, english, context));
+    }
     tx.execute(
         "UPDATE cards SET kind = ?2, english = ?3, english_norm = ?4, japanese = ?5, context = ?6,
                           cloze_target = ?7, note = ?8, suspended = ?9, updated_at = ?10
          WHERE id = ?1",
         (
             id,
-            update.kind.unwrap_or(current.kind),
+            kind,
             english,
             normalize(english),
             japanese,
-            text(&update.context, &current.context),
-            text(&update.cloze_target, &current.cloze_target),
+            context,
+            cloze_target,
             text(&update.note, &current.note),
             update.suspended.unwrap_or(current.suspended),
             &now,
@@ -238,7 +252,10 @@ pub(crate) fn normalize(text: &str) -> String {
 
 const SELECT_CARD: &str = "
     SELECT c.id, c.kind, c.english, c.japanese, c.context, c.cloze_target, c.note, c.origin,
-           c.suspended, c.created_at, c.updated_at, s.due_date
+           c.suspended, c.created_at, c.updated_at, s.due_date,
+           (SELECT count(*) FROM review_logs l WHERE l.card_id = c.id AND l.counted = 1),
+           (SELECT count(*) FROM review_logs l
+            WHERE l.card_id = c.id AND l.counted = 1 AND l.correct = 1)
     FROM cards c JOIN srs_state s ON s.card_id = c.id";
 
 /// Reads a [`SELECT_CARD`] row. The lists live in other tables; see [`with_lists`].
@@ -256,6 +273,8 @@ fn read_row(row: &Row<'_>) -> rusqlite::Result<Card> {
         created_at: row.get(9)?,
         updated_at: row.get(10)?,
         due_date: row.get(11)?,
+        review_count: row.get(12)?,
+        correct_count: row.get(13)?,
         tags: vec![],
         distractors_ja: vec![],
         distractors_en: vec![],
@@ -326,4 +345,47 @@ fn like_pattern(text: &str) -> String {
         .replace('%', r"\%")
         .replace('_', r"\_");
     format!("%{escaped}%")
+}
+
+/// For a word card, the word as it is spelled in the context.
+fn default_cloze_target<'a>(
+    kind: CardKind,
+    english: &str,
+    context: Option<&'a str>,
+) -> Option<&'a str> {
+    match kind {
+        CardKind::Word => find_word(context?, english),
+        CardKind::Sentence => None,
+    }
+}
+
+/// Finds `word` in `text` ignoring case, but not inside a longer word.
+fn find_word<'a>(text: &'a str, word: &str) -> Option<&'a str> {
+    text.char_indices().find_map(|(start, _)| {
+        let rest = &text[start..];
+        let len = prefix_len_ignoring_case(rest, word)?;
+        let before = text[..start].chars().next_back();
+        let after = rest[len..].chars().next();
+        let is_whole = ![before, after]
+            .iter()
+            .flatten()
+            .any(|c| c.is_alphanumeric());
+        is_whole.then(|| &rest[..len])
+    })
+}
+
+/// The byte length of the part of `text` that matches all of `prefix`.
+fn prefix_len_ignoring_case(text: &str, prefix: &str) -> Option<usize> {
+    let mut expected = prefix.chars().flat_map(char::to_lowercase).peekable();
+    for (index, c) in text.char_indices() {
+        if expected.peek().is_none() {
+            return Some(index);
+        }
+        for lower in c.to_lowercase() {
+            if expected.next() != Some(lower) {
+                return None;
+            }
+        }
+    }
+    expected.peek().is_none().then_some(text.len())
 }

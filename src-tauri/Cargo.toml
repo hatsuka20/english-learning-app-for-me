@@ -16,4 +16,8 @@ path = "src/main.rs"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+chrono = "0.4.46"
+eitan-core = { version = "0.1.0", path = "../crates/eitan-core" }
+rand = "0.10.5"
+serde = { version = "1.0.230", features = ["derive"] }
 tauri = { version = "2", features = ["tray-icon"] }
