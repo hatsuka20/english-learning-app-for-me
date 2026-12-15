@@ -1,0 +1,37 @@
+# eitan
+
+Windows 11 のタスクトレイに常駐し、登録した英単語・英文を忘却曲線に基づく間隔で出題する個人用アプリ。
+仕様と計画は [docs/PLAN.md](docs/PLAN.md) を参照。現在はフェーズ 0(トレイアイコンと「終了」メニューのみ)。
+
+## 開発環境
+
+必要なのは WSL2 と Docker だけ。Rust、Node.js、Tauri の依存、クロスビルドの道具は `docker/Dockerfile` のイメージに入っている。
+`scripts/dev.sh` に渡したコマンドがコンテナ内で動く。イメージは初回に自動で作られる(数分かかる)。
+
+```bash
+scripts/dev.sh npm ci
+scripts/dev.sh cargo test --workspace
+scripts/dev.sh                # コンテナ内のシェルを開く
+scripts/dev.sh npm run dev    # 画面を http://localhost:1420 で確認
+```
+
+cargo、npm、Windows SDK のキャッシュは Docker ボリューム `eitan-cache` に置く。`target/` と `node_modules/` はリポジトリ直下にできる(Git 管理外)。
+環境を消すには `docker volume rm eitan-cache && docker image rm eitan-dev` を実行する。
+
+## Windows 用ビルド
+
+```bash
+scripts/build-win.sh   # exe と NSIS インストーラをクロスビルド
+scripts/run-win.sh     # %USERPROFILE%\eitan-dev にコピーして起動
+```
+
+### ビルド経路の検証結果(2026-12-16)
+
+| 経路 | 結果 | 用途 |
+| --- | --- | --- |
+| コンテナから `cargo-xwin` でクロスビルド | 成功。約 2 分。生成した exe が Windows 11 で起動し、トレイの表示と「終了」を確認した | 以後の実機確認 |
+| GitHub Actions `windows-latest` | 成功。約 4 分 | 正式なビルドと配布 |
+
+クロスビルドが通らなくなったら、CI の artifact `eitan-windows-x64` を使う。
+
+どちらもコード署名をしないため、インストーラの初回実行時に SmartScreen の警告が出ることがある。

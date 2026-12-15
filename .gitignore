@@ -1,0 +1,16 @@
+# Build output
+/target/
+/dist/
+/src-tauri/gen/schemas/
+node_modules/
+
+# Local files
+*.log
+*.local
+*.db
+*.db-shm
+*.db-wal
+/.superpowers/
+.DS_Store
+.idea/
+.vscode/
