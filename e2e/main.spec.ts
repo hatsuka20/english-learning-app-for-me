@@ -1,0 +1,137 @@
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+
+// The size that src-tauri/src/windows.rs gives to the main window.
+test.use({ viewport: { width: 900, height: 760 } });
+
+const english = (page: Page) => page.getByRole("textbox", { name: "英語", exact: true });
+const japanese = (page: Page) => page.getByRole("textbox", { name: "訳", exact: true });
+const tagInput = (page: Page) => page.getByLabel("タグ(任意)");
+const submit = (page: Page) => page.getByRole("button", { name: "登録", exact: true });
+
+async function register(page: Page, en: string, ja: string) {
+  await english(page).fill(en);
+  await japanese(page).fill(ja);
+  await submit(page).click();
+}
+
+test.describe("registration", () => {
+  test.beforeEach(({ page }) => page.goto("/#add"));
+
+  test("keeps only the tags and returns to the English field after saving", async ({ page }) => {
+    await expect(english(page)).toBeFocused();
+    await tagInput(page).fill("本、Elden Ring");
+    await tagInput(page).press("Enter");
+    await register(page, "serendipity", "思いがけない幸運");
+
+    await expect(page.getByRole("status")).toHaveText("「serendipity」を登録しました。");
+    await expect(page.getByRole("status")).toBeInViewport();
+    await expect(english(page)).toHaveValue("");
+    await expect(english(page)).toBeFocused();
+    await expect(japanese(page)).toHaveValue("");
+    const removeTag = page.getByRole("button", { name: /を外す$/ });
+    await expect(removeTag).toHaveText([/^本/, /^Elden Ring/]);
+
+    await page.reload();
+    await expect(removeTag).toHaveText([/^本/, /^Elden Ring/]);
+  });
+
+  test("suggests the kind from the number of words until the user picks one", async ({ page }) => {
+    const word = page.getByLabel("単語・熟語");
+    const sentence = page.getByLabel("文", { exact: true });
+    await english(page).fill("one two three");
+    await expect(word).toBeChecked();
+    await english(page).fill("one two three four");
+    await expect(sentence).toBeChecked();
+    await word.check();
+    await english(page).fill("one two three four five");
+    await expect(word).toBeChecked();
+  });
+
+  test("leads from a duplicate to editing the existing card", async ({ page }) => {
+    await register(page, "Ephemeral", "別の訳");
+    const alert = page.getByRole("alert");
+    await expect(alert).toContainText("すでに登録されています: ephemeral はかない");
+    await expect(alert).toBeInViewport();
+    await alert.getByRole("link", { name: "このカードを編集する" }).click();
+    await expect(page.getByRole("button", { name: "保存" })).toBeVisible();
+    await expect(japanese(page)).toHaveValue("はかない、つかの間の");
+  });
+
+  test("Enter that confirms an IME conversion does not add the tag", async ({ page }) => {
+    const pressEnter = (isComposing: boolean) =>
+      tagInput(page).dispatchEvent("keydown", { key: "Enter", isComposing });
+    const removeTag = page.getByRole("button", { name: "タグ「指輪」を外す" });
+    await tagInput(page).fill("指輪");
+    await pressEnter(true);
+    await expect(tagInput(page)).toHaveValue("指輪");
+    await expect(removeTag).toHaveCount(0);
+    await pressEnter(false);
+    await expect(removeTag).toBeVisible();
+  });
+
+  test("cannot be submitted without both texts", async ({ page }) => {
+    await english(page).fill("word");
+    await expect(submit(page)).toBeDisabled();
+    await japanese(page).fill("  ");
+    await expect(submit(page)).toBeDisabled();
+    await japanese(page).fill("訳");
+    await expect(submit(page)).toBeEnabled();
+  });
+});
+
+test.describe("list", () => {
+  const rows = (page: Page) => page.locator("tbody tr");
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/#list");
+    await expect(rows(page)).toHaveCount(5);
+  });
+
+  test("filters by text and by tag", async ({ page }) => {
+    await page.getByLabel("英語・訳で検索").fill("諦め");
+    await expect(rows(page)).toHaveCount(1);
+    await page.getByLabel("英語・訳で検索").fill("");
+    await page.getByLabel("タグで絞り込み").selectOption("Elden Ring");
+    await expect(rows(page)).toHaveCount(2);
+    await page.getByLabel("英語・訳で検索").fill("諦め");
+    await expect(page.getByText("条件に合うカードはありません。")).toBeVisible();
+  });
+
+  test("a click on a row edits the card", async ({ page }) => {
+    await rows(page).filter({ hasText: "give up" }).getByText("諦める").click();
+    await japanese(page).fill("やめる");
+    await page.getByRole("button", { name: "保存" }).click();
+    await expect(rows(page).filter({ hasText: "give up" })).toContainText("やめる");
+  });
+
+  test("a card can be suspended and resumed", async ({ page }) => {
+    const row = rows(page).filter({ hasText: "give up" });
+    await row.click();
+    await page.getByRole("button", { name: "出題を休止" }).click();
+    await expect(row).toContainText("休止中");
+    await row.click();
+    await page.getByRole("button", { name: "出題を再開" }).click();
+    await expect(row).not.toContainText("休止中");
+  });
+
+  test("deleting asks for confirmation", async ({ page }) => {
+    const row = rows(page).filter({ hasText: "give up" });
+    await row.click();
+    await page.getByRole("button", { name: "削除", exact: true }).click();
+    await page.getByRole("button", { name: "やめる" }).click();
+    await page.getByRole("button", { name: "削除", exact: true }).click();
+    await page.getByRole("button", { name: "復習の記録ごと削除する" }).click();
+    await expect(rows(page)).toHaveCount(4);
+    await expect(row).toHaveCount(0);
+  });
+});
+
+test("settings are saved, and shown again when the tab is reopened", async ({ page }) => {
+  await page.goto("/#settings");
+  await page.getByLabel("目標保持率").fill("85");
+  await page.getByRole("button", { name: "保存" }).click();
+  await expect(page.getByRole("status")).toHaveText("保存しました。");
+  await page.getByRole("link", { name: "一覧" }).click();
+  await page.getByRole("link", { name: "設定" }).click();
+  await expect(page.getByLabel("目標保持率")).toHaveValue("85");
+});

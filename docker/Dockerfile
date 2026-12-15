@@ -5,6 +5,8 @@ FROM ubuntu:24.04
 ARG RUST_VERSION=1.100.1
 ARG NODE_VERSION=26.15.0
 ARG CARGO_XWIN_VERSION=0.25.0
+# Keep in sync with @playwright/test in package.json.
+ARG PLAYWRIGHT_VERSION=1.66.0
 
 # Line 2: Tauri's Linux prerequisites. Line 3: Windows cross build. Line 4: headless smoke runs.
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
@@ -27,6 +29,13 @@ RUN curl -fsSL https://sh.rustup.rs \
         --default-toolchain "${RUST_VERSION}" -c clippy -c rustfmt -t x86_64-pc-windows-msvc
 RUN CARGO_HOME=/opt/cargo cargo install --locked "cargo-xwin@${CARGO_XWIN_VERSION}" \
     && rm -rf /opt/cargo/registry
+
+# Chromium for the UI tests, and a Japanese font so that screenshots are readable.
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright
+RUN apt-get update \
+    && npx --yes "playwright@${PLAYWRIGHT_VERSION}" install --with-deps --only-shell chromium \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends fonts-noto-cjk \
+    && rm -rf /var/lib/apt/lists/* /root/.npm
 
 # /cache is a named volume. It is world-writable because the container runs as the host user's UID.
 RUN mkdir -p /cache/home && chmod -R 1777 /cache

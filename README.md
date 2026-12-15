@@ -11,6 +11,7 @@ Windows 11 のタスクトレイに常駐し、登録した英単語・英文を
 ```bash
 scripts/dev.sh npm ci
 scripts/dev.sh cargo test --workspace
+scripts/dev.sh npm run test:ui  # 画面の操作テスト(Playwright)
 scripts/dev.sh                # コンテナ内のシェルを開く
 scripts/dev.sh npm run dev    # 画面を http://localhost:1420 で確認
 ```
