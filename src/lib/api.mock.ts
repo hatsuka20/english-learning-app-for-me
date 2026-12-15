@@ -49,6 +49,7 @@ export function createMockApi(): Api {
     }),
   ];
   let queue = cards.map((card) => card.id);
+  let autostart = true;
   let settings: Settings = {
     desired_retention: 0.9,
     max_interval_days: 365,
@@ -56,7 +57,10 @@ export function createMockApi(): Api {
     day_start_hour: 4,
     choice_count: 4,
     popup_interval_min: 30,
+    session_size: 3,
     quiet_hours: null,
+    pause_in_fullscreen: true,
+    autostart_configured: true,
     debug_day_offset: 0,
   };
 
@@ -129,6 +133,12 @@ export function createMockApi(): Api {
     },
     async setSettings(changed) {
       settings = changed;
+    },
+    async getAutostart() {
+      return autostart;
+    },
+    async setAutostart(enabled) {
+      autostart = enabled;
     },
     async closeWindow() {
       console.info("closeWindow");

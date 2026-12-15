@@ -32,6 +32,9 @@ export interface Api {
   dueSummary(): Promise<DueSummary>;
   getSettings(): Promise<Settings>;
   setSettings(settings: Settings): Promise<void>;
+  /** Null if this build cannot start with Windows. */
+  getAutostart(): Promise<boolean | null>;
+  setAutostart(enabled: boolean): Promise<void>;
   closeWindow(): Promise<void>;
 }
 
@@ -48,6 +51,8 @@ const tauriApi: Api = {
   dueSummary: () => invoke("due_summary"),
   getSettings: () => invoke("get_settings"),
   setSettings: (settings) => invoke("set_settings", { settings }),
+  getAutostart: () => invoke("get_autostart"),
+  setAutostart: (enabled) => invoke("set_autostart", { enabled }),
   closeWindow: () => getCurrentWindow().close(),
 };
 

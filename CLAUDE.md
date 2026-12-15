@@ -32,6 +32,7 @@ Windows 11 常駐の英語学習ツール。仕様と計画は docs/PLAN.md に�
   examples で確認してから書く。特に tauri 2・rmcp・fsrs は版による差が大きい
 - テストと起動時の初期化以外で unwrap / expect を使わない
 - 画面の文言は日本語。識別子とコードコメントは英語
+- `--db` を付けた起動は開発用とみなし、多重起動防止と自動起動の登録をしない(インストール版と同時に動かせるようにするため)
 - 画面の動作を変えたら e2e/ の Playwright テストも同じ PR で更新する
 - Playwright の版を上げるときは package.json と docker/Dockerfile を同時に変える
 - Rust の版を上げるときは rust-toolchain.toml と docker/Dockerfile を同時に変える

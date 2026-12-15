@@ -12,9 +12,9 @@ use eitan_core::{
     tag::{self, Tag},
 };
 use serde::Serialize;
-use tauri::State;
+use tauri::{AppHandle, State};
 
-use crate::state::AppState;
+use crate::{autostart, state::AppState};
 
 /// What the screens need to choose a message. `detail` is for diagnosis, not for display.
 #[derive(Debug, Serialize)]
@@ -32,6 +32,15 @@ impl From<Error> for CommandError {
                 Error::Invalid(_) => "invalid",
                 _ => "internal",
             },
+            detail: error.to_string(),
+        }
+    }
+}
+
+impl From<Box<dyn std::error::Error>> for CommandError {
+    fn from(error: Box<dyn std::error::Error>) -> Self {
+        Self {
+            kind: "internal",
             detail: error.to_string(),
         }
     }
@@ -100,4 +109,15 @@ pub fn get_settings(state: State<'_, AppState>) -> CommandResult<Settings> {
 #[tauri::command(async)]
 pub fn set_settings(state: State<'_, AppState>, settings: Settings) -> CommandResult<()> {
     Ok(state.with_db(|conn, _| settings::save(conn, &settings))?)
+}
+
+/// `None` if autostart is not available in this run.
+#[tauri::command(async)]
+pub fn get_autostart(app: AppHandle) -> CommandResult<Option<bool>> {
+    Ok(autostart::is_enabled(&app)?)
+}
+
+#[tauri::command(async)]
+pub fn set_autostart(app: AppHandle, enabled: bool) -> CommandResult<()> {
+    Ok(autostart::set_enabled(&app, enabled)?)
 }

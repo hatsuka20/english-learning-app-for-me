@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
 // The size that src-tauri/src/windows.rs gives to the quiz window.
-test.use({ viewport: { width: 440, height: 480 } });
+test.use({ viewport: { width: 420, height: 440 } });
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const choice = (page: Page, name: string) => page.locator(".choice", { hasText: name });
@@ -93,6 +93,54 @@ test("the whole queue can be finished with the mouse only", async ({ page }) => 
   await choice(page, "夢にふけって").click();
   // Even the longest answer fits into the window.
   await expect(button(page, "簡単")).toBeInViewport({ ratio: 1 });
+  await expect(button(page, "あとで")).toBeInViewport({ ratio: 1 });
   await button(page, "簡単").click();
   await expect(page.getByText("今日の復習は終わりです。")).toBeVisible();
+});
+
+/** Resolves when the page asks to close its window. The mock only logs the request. */
+const closing = (page: Page) =>
+  page.waitForEvent("console", (message) => message.text() === "closeWindow");
+
+const minutes = (count: number) => count * 60_000;
+
+test("closes by itself after five minutes without any input", async ({ page }) => {
+  let closed = false;
+  void closing(page).then(() => (closed = true));
+  await page.clock.runFor(minutes(4));
+  await page.mouse.move(10, 10);
+  await page.clock.runFor(minutes(4));
+  expect(closed).toBe(false);
+  await page.clock.runFor(minutes(1));
+  await expect.poll(() => closed).toBe(true);
+  // The open quiz was not counted as an answer.
+  await expect(page.getByText("残り 5 問")).toBeVisible();
+});
+
+test.describe("popup", () => {
+  // The mock's session size is 3.
+  test.beforeEach(async ({ page }) => {
+    await page.evaluate(() => (location.hash = "#quiz/popup"));
+  });
+
+  test("closes after the configured number of cards", async ({ page }) => {
+    await choice(page, "はかない").click();
+    await button(page, "簡単").click();
+    await choice(page, "気が進まない").click(); // Wrong answers count as well.
+    await button(page, "次へ").click();
+    const closed = closing(page);
+    await choice(page, "気が進まない").click();
+    await page.clock.runFor(1500);
+    await closed;
+    await expect(page.locator(".prompt-text")).toHaveCount(0);
+  });
+
+  test("a review opened by hand has no such limit", async ({ page }) => {
+    await page.evaluate(() => (location.hash = "#quiz"));
+    for (const answer of ["はかない", "色あせた", "気が進まない"]) {
+      await choice(page, answer).click();
+      await button(page, "簡単").click();
+    }
+    await expect(page.locator(".prompt-text")).toHaveText("give up");
+  });
 });

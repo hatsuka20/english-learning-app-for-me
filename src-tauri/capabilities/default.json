@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Capability for the main and quiz windows",
   "windows": ["main", "quiz"],
-  "permissions": ["core:default", "core:window:allow-close"]
+  "permissions": ["core:default", "core:window:allow-close", "core:window:allow-start-dragging"]
 }

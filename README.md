@@ -1,7 +1,15 @@
 # eitan
 
 Windows 11 のタスクトレイに常駐し、登録した英単語・英文を忘却曲線に基づく間隔で出題する個人用アプリ。
-仕様と計画は [docs/PLAN.md](docs/PLAN.md) を参照。現在はフェーズ 2 まで。カードの登録・一覧・編集と、トレイから開く手動の復習が使える。
+仕様と計画は [docs/PLAN.md](docs/PLAN.md) を参照。現在はフェーズ 3 まで。カードの登録・一覧・編集ができ、期日のカードがあると画面右下にクイズが出る。
+
+## 使い始める
+
+1. `scripts/build-win.sh` で作ったインストーラ(`target/x86_64-pc-windows-msvc/release/bundle/nsis/`)か、CI の artifact `eitan-windows-x64` に入っているインストーラを実行する。署名していないため SmartScreen の警告が出ることがある。
+2. 起動するとトレイに常駐する。ウィンドウは出ない。次回からは Windows の起動時に自動で立ち上がる(設定でオフにできる)。
+3. トレイアイコンを右クリックし、「単語を登録」から追加する。登録した翌日から出題される。
+
+データは `%USERPROFILE%\.eitan\eitan.db`、ログは `%LOCALAPPDATA%\io.github.hatsuka20.eitan\logs` にある。
 
 ## 開発環境
 

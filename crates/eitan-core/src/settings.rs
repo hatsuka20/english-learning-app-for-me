@@ -16,7 +16,14 @@ pub struct Settings {
     pub day_start_hour: u8,
     pub choice_count: u8,
     pub popup_interval_min: u32,
+    /// How many cards one popup asks at most.
+    pub session_size: u32,
     pub quiet_hours: Option<QuietHours>,
+    /// Show no popup while a full-screen app, a game or a presentation is running.
+    pub pause_in_fullscreen: bool,
+    /// Whether the app has turned on autostart once. The operating system holds the current
+    /// state, so that a choice made in the Task Manager is respected.
+    pub autostart_configured: bool,
     /// Moves the clock forward for manual testing. Only debug builds of the app apply it.
     pub debug_day_offset: u32,
 }
@@ -47,7 +54,10 @@ impl Default for Settings {
             day_start_hour: 4,
             choice_count: 4,
             popup_interval_min: 30,
+            session_size: 5,
             quiet_hours: None,
+            pause_in_fullscreen: true,
+            autostart_configured: false,
             debug_day_offset: 0,
         }
     }
@@ -67,7 +77,11 @@ impl Settings {
             ("daily_limit", (1..=500).contains(&self.daily_limit)),
             ("day_start_hour", self.day_start_hour <= 23),
             ("choice_count", matches!(self.choice_count, 4 | 6)),
-            ("popup_interval_min", self.popup_interval_min >= 1),
+            (
+                "popup_interval_min",
+                (1..=1440).contains(&self.popup_interval_min),
+            ),
+            ("session_size", (1..=50).contains(&self.session_size)),
             ("debug_day_offset", self.debug_day_offset <= 3650),
         ];
         match checks.iter().find(|(_, valid)| !valid) {

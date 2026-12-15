@@ -48,7 +48,7 @@ Tauri 2 の常駐アプリ、SQLite、FSRS、公式 Rust SDK による MCP サ�
 | 共通 | `serde` / `serde_json` / `chrono` / `thiserror` / `anyhow` | シリアライズ、日付、エラー型 |
 | ビルド・配布 | GitHub Actions + `tauri-apps/tauri-action`、NSIS インストーラ | Windows 上でのビルドが公式の本線。WSL からのクロスビルドは手元確認用 |
 
-使う Tauri プラグイン: `autostart`、`single-instance`、`positioner`、`global-shortcut`、`clipboard-manager`、`log`。
+使う Tauri プラグイン: `autostart`、`single-instance`、`global-shortcut`、`clipboard-manager`、`log`。
 
 採用しなかった代替:
 
@@ -278,7 +278,7 @@ FSRS のパラメータはクレートの既定値を使う。`review_logs` か�
 
 ### クイズウィンドウの振る舞い
 
-- 大きさは 420 × 380 px 程度。枠なし、常に最前面、タスクバー非表示。`positioner` プラグインで画面右下に置く。
+- 大きさは 420 × 440 px 程度。枠なし、常に最前面、タスクバー非表示。画面右下に置く。位置は Tauri の `work_area()` から計算する(`positioner` プラグインの右下配置はタスクバーに重なるため使わない)。
 - 自動で出すときはフォーカスを奪わない。入力中の作業を邪魔しないためである。
 - 1 回のポップアップで最大 `session_size`(既定 5)問を続けて出し、終わると自動で閉じる。
 - 「あとで」ボタンで閉じる。次のポップアップは `popup_interval_min` 後。
