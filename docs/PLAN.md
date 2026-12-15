@@ -476,7 +476,7 @@ scripts/build-win.sh   # クロスビルド。内部で scripts/dev.sh を使う
 
 - ブランチ: 1 フェーズ = 1 ブランチ(`phase-N-<名前>`)= 1 プルリクエスト。`main` へは PR 経由でのみ入れる。
 - `ci.yml`(push と PR で実行):
-  - `ubuntu-latest`: `cargo fmt --check`、`cargo clippy -- -D warnings`、`cargo test --workspace`、`npm run typecheck`、`npm run lint`、`npm test`
+  - `ubuntu-latest`: `cargo fmt --check`、`cargo clippy -- -D warnings`、`cargo test --workspace`、`npm run typecheck`、`npm run lint`、`npm test`、`npm run test:ui`
   - `windows-latest`: `tauri build` を実行し、インストーラと `eitan-mcp.exe` を artifact に保存
 - `release.yml`(`v*` タグで実行): `tauri-action` で NSIS インストーラを GitHub Release に添付する。
 - コード署名はしない。初回実行時に SmartScreen の警告が出ることを許容する。
@@ -639,7 +639,7 @@ scripts/build-win.sh   # クロスビルド。内部で scripts/dev.sh を使う
 ### そのほか
 
 - `eitan-mcp`: 実行ファイルを子プロセスとして起動し、`rmcp` のクライアント機能で初期化・ツール一覧・各ツールの呼び出しを確認する。
-- 画面: `tsc --noEmit`、ESLint、Vitest。Vitest はクイズ画面の状態遷移(未回答 → 正解 / 不正解 → 次へ)だけを対象にする。
+- 画面: `tsc --noEmit`、ESLint、Vitest、Playwright。Vitest はクイズ画面の状態遷移(未回答 → 正解 / 不正解 → 次へ)だけを対象にする。Playwright は `e2e/` に置き、登録・一覧・設定・クイズの操作を、ブラウザと `src/lib/api.mock.ts` の組み合わせで確認する。
 - 実機確認: 11 章で「要実機確認」とした項目を `docs/MANUAL_TEST.md` に手順として書き、フェーズごとに依頼者が実施する。
 
 ## 13. Claude Code 向け指示

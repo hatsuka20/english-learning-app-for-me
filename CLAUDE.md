@@ -16,6 +16,7 @@ Windows 11 常駐の英語学習ツール。仕様と計画は docs/PLAN.md に�
 - scripts/dev.sh cargo test --workspace
 - scripts/dev.sh bash -c 'cargo fmt --all && cargo clippy --workspace --all-targets -- -D warnings'
 - scripts/dev.sh bash -c 'npm run typecheck && npm run lint && npm test'
+- scripts/dev.sh npm run test:ui   # 画面の操作テスト(Playwright。バックエンドは api.mock.ts)
 - scripts/dev.sh npm run dev   # 画面をブラウザで確認(http://localhost:1420)
 - scripts/build-win.sh         # Windows 向けクロスビルド(ホストで実行)
 - scripts/run-win.sh           # ビルドした exe を Windows 側で起動(ホストで実行)
@@ -31,6 +32,8 @@ Windows 11 常駐の英語学習ツール。仕様と計画は docs/PLAN.md に�
   examples で確認してから書く。特に tauri 2・rmcp・fsrs は版による差が大きい
 - テストと起動時の初期化以外で unwrap / expect を使わない
 - 画面の文言は日本語。識別子とコードコメントは英語
+- 画面の動作を変えたら e2e/ の Playwright テストも同じ PR で更新する
+- Playwright の版を上げるときは package.json と docker/Dockerfile を同時に変える
 - Rust の版を上げるときは rust-toolchain.toml と docker/Dockerfile を同時に変える
 
 ## 進め方
