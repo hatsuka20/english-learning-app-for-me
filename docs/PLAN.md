@@ -21,7 +21,7 @@ Dec 15, 2026 @hatsuka
 | 項目 | 決定 | 由来 |
 | --- | --- | --- |
 | 動作環境 | Windows 11 (x64) のみ | 仕様 |
-| 開発環境 | WSL2 (Ubuntu) + Claude Code、コード管理は GitHub | 仕様 |
+| 開発環境 | WSL2 (Ubuntu) + Claude Code、コード管理は GitHub。Rust・Node.js などの道具はすべて Docker コンテナに入れ、ホストには入れない | 仕様 + 回答 |
 | 言語 | ロジック・DB・常駐処理・MCP サーバは Rust。画面のみ TypeScript | 仕様 + 回答 |
 | 管理単位 | 日単位。分単位の精度は持たない | 仕様 |
 | 出題形式 | 英→日の選択、日→英の選択、英文の穴埋めの3種 | 回答 |
@@ -454,25 +454,17 @@ Claude デスクトップアプリはツール実行の前に利用者の承認�
 
 クロスビルドが 30 分で通らI の artifact を `gh run download` で取得して実機確認する運用に切り替える。
 
-### WSL のセットアップ
+### 開発コンテナ
+
+Rust、Node.js、Tauri の Linux 依存、クロスビルドの道具(`nsis`、`lld`、`llvm`、`clang`、`cargo-xwin`)は `docker/Dockerfile` のイメージに入れる。WSL 側に必要なのは Docker だけである。以下の章の `cargo` と `npm` のコマンドは、すべて `scripts/dev.sh` を付けてコンテナ内で実行する。
 
 ```bash
-# Linux ターゲットで check / clippy / test を通すための依存
-sudo apt update
-sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file \
-  libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
-
-# Windows 向けクロスビルド用(clang は SQLite の C コードのコンパイルに必要)
-sudo apt install nsis lld llvm clang
-rustup ta add x86_64-pc-windows-msvc
-cargo install --locked cargo-xwin
-
-# クロスビルド
-npm run tauri build -- --runner cargo-xwin --target x86_64-pc-windows-msvc
+scripts/dev.sh cargo test --workspace
+scripts/build-win.sh   # クロスビルド。内部で scripts/dev.sh を使う
 # 出力: target/x86_64-pc-windows-msvc/release/bundle/nsis/
 ```
 
-Linux 側の依存は [Tauri Prerequisites の Linux 節](https://v2.tauri.app/start/prerequisites/#linux)、クロスビルドの手順は上記の Tauri 公式ページによる。Node.js は LTS 版を使う。
+イメージに入れる依存は [Tauri Prerequisites の Linux 節](https://v2.tauri.app/start/prerequisites/#linux)、クロスビルドの手順は上記の Tauri 公式ページによる。Node.js は LTS 版を使う。CI は GitHub のランナー上で直接ビルドし、このイメージは使わない。
 
 ### 手元での実行
 

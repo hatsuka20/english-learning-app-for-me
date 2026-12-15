@@ -1,0 +1,4 @@
+# Keep in sync with RUST_VERSION in docker/Dockerfile.
+[toolchain]
+channel = "1.100.1"
+components = ["clippy", "rustfmt"]

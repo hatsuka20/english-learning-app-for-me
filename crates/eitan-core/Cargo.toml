@@ -1,0 +1,9 @@
+[package]
+name = "eitan-core"
+description = "Cards, scheduling and quiz logic shared by the eitan app and MCP server"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
