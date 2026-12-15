@@ -1,7 +1,7 @@
 # eitan
 
 Windows 11 のタスクトレイに常駐し、登録した英単語・英文を忘却曲線に基づく間隔で出題する個人用アプリ。
-仕様と計画は [docs/PLAN.md](docs/PLAN.md) を参照。現在はフェーズ 1 まで。DB・日程計算・クイズ生成のロジック(`crates/eitan-core`)はあるが、画面にはまだつながっておらず、アプリはトレイアイコンと「終了」メニューだけを持つ。
+仕様と計画は [docs/PLAN.md](docs/PLAN.md) を参照。現在はフェーズ 2 まで。カードの登録・一覧・編集と、トレイから開く手動の復習が使える。
 
 ## 開発環境
 
@@ -23,6 +23,9 @@ cargo、npm、Windows SDK のキャッシュは Docker ボリューム `eitan-ca
 ```bash
 scripts/build-win.sh   # exe と NSIS インストーラをクロスビルド
 scripts/run-win.sh     # %USERPROFILE%\eitan-dev にコピーして起動
+
+# 開発用: 学習日を進める設定が付き、起動時にメインウィンドウが開く
+scripts/build-win.sh --debug && scripts/run-win.sh --debug
 ```
 
 ### ビルド経路の検証結果(2026-12-16)

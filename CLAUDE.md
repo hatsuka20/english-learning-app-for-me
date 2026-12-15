@@ -19,6 +19,7 @@ Windows 11 常駐の英語学習ツール。仕様と計画は docs/PLAN.md に�
 - scripts/dev.sh npm run dev   # 画面をブラウザで確認(http://localhost:1420)
 - scripts/build-win.sh         # Windows 向けクロスビルド(ホストで実行)
 - scripts/run-win.sh           # ビルドした exe を Windows 側で起動(ホストで実行)
+  どちらも --debug を付けると、学習日を進められる開発用ビルドになる
 
 ## 規約
 - ロジックは必ず eitan-core に置き、テストを同じ PR に含める

@@ -1,0 +1,69 @@
+import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { createMockApi } from "./api.mock";
+import type {
+  AddOutcome,
+  Card,
+  CardFilter,
+  CardUpdate,
+  DueSummary,
+  NewCard,
+  Quiz,
+  QuizType,
+  Rating,
+  Settings,
+  Tag,
+} from "./types";
+
+export interface Api {
+  addCard(card: NewCard): Promise<AddOutcome>;
+  updateCard(id: number, update: CardUpdate): Promise<Card>;
+  deleteCard(id: number): Promise<void>;
+  getCard(id: number): Promise<Card>;
+  listCards(filter: CardFilter): Promise<Card[]>;
+  listTags(): Promise<Tag[]>;
+  nextQuiz(): Promise<Quiz | null>;
+  submitReview(
+    cardId: number,
+    quizType: QuizType,
+    rating: Rating,
+    elapsedMs: number,
+  ): Promise<void>;
+  dueSummary(): Promise<DueSummary>;
+  getSettings(): Promise<Settings>;
+  setSettings(settings: Settings): Promise<void>;
+  closeWindow(): Promise<void>;
+}
+
+const tauriApi: Api = {
+  addCard: (card) => invoke("add_card", { card }),
+  updateCard: (id, update) => invoke("update_card", { id, update }),
+  deleteCard: (id) => invoke("delete_card", { id }),
+  getCard: (id) => invoke("get_card", { id }),
+  listCards: (filter) => invoke("list_cards", { filter }),
+  listTags: () => invoke("list_tags"),
+  nextQuiz: () => invoke("next_quiz"),
+  submitReview: (cardId, quizType, rating, elapsedMs) =>
+    invoke("submit_review", { cardId, quizType, rating, elapsedMs }),
+  dueSummary: () => invoke("due_summary"),
+  getSettings: () => invoke("get_settings"),
+  setSettings: (settings) => invoke("set_settings", { settings }),
+  closeWindow: () => getCurrentWindow().close(),
+};
+
+/** In a plain browser during development there is no backend, so a mock stands in. */
+export const api: Api =
+  import.meta.env.DEV && !("__TAURI_INTERNALS__" in window) ? createMockApi() : tauriApi;
+
+const ERROR_MESSAGES: Record<string, string> = {
+  card_not_found: "このカードはすでに削除されています。",
+  duplicate_english: "同じ英語のカードがすでにあります。",
+  invalid: "入力内容に誤りがあります。",
+};
+
+/** A message for the user. The details go to the console. */
+export function errorMessage(error: unknown): string {
+  console.error(error);
+  const kind = (error as { kind?: string } | null)?.kind ?? "";
+  return ERROR_MESSAGES[kind] ?? "処理に失敗しました。もう一度お試しください。";
+}

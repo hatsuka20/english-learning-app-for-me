@@ -257,3 +257,87 @@ fn list_filters_by_text_and_tag() {
     assert_eq!(english(&list(Some("sure"), Some("本"), None)), ["surely"]);
     assert_eq!(english(&list(None, None, Some(1))), ["surely"]);
 }
+
+#[test]
+fn accuracy_counts_only_the_first_answer_of_each_day() {
+    let (mut conn, clock) = setup();
+    let id = add(&mut conn, &clock, &word("a", "あ")).id;
+    let counts = |conn: &_| {
+        let card = card::get(conn, id).unwrap();
+        (card.review_count, card.correct_count)
+    };
+    assert_eq!(counts(&conn), (0, 0));
+    answer(&mut conn, &clock, id, Rating::Again);
+    answer(&mut conn, &clock, id, Rating::Good);
+    assert_eq!(counts(&conn), (1, 0));
+    clock.advance(chrono::Duration::days(1));
+    answer(&mut conn, &clock, id, Rating::Easy);
+    assert_eq!(counts(&conn), (2, 1));
+}
+
+fn cloze_of(new: NewCard) -> Option<String> {
+    let (mut conn, clock) = setup();
+    add(&mut conn, &clock, &new).cloze_target
+}
+
+#[test]
+fn cloze_target_of_a_word_defaults_to_its_spelling_in_the_context() {
+    let in_context = |english: &str, context: &str| NewCard {
+        context: Some(context.into()),
+        ..word(english, "訳")
+    };
+    assert_eq!(
+        cloze_of(in_context("ephemeral", "Ephemeral fame.")).as_deref(),
+        Some("Ephemeral")
+    );
+    // Inflected, or only part of another word: there is nothing safe to blank out.
+    assert_eq!(cloze_of(in_context("go", "She went home.")), None);
+    assert_eq!(cloze_of(in_context("art", "We start now.")), None);
+    assert_eq!(
+        cloze_of(in_context("art", "Start with art.")).as_deref(),
+        Some("art")
+    );
+    // Lowercasing this context changes its byte length.
+    assert_eq!(
+        cloze_of(in_context("art", "İİ Art")).as_deref(),
+        Some("Art")
+    );
+}
+
+#[test]
+fn cloze_target_is_not_guessed_for_sentences_or_when_given() {
+    let context = Some("Fame is ephemeral.".to_string());
+    let sentence = NewCard {
+        kind: CardKind::Sentence,
+        context: context.clone(),
+        ..word("ephemeral", "訳")
+    };
+    assert_eq!(cloze_of(sentence), None);
+    let given = NewCard {
+        context,
+        cloze_target: Some("Fame".into()),
+        ..word("ephemeral", "訳")
+    };
+    assert_eq!(cloze_of(given).as_deref(), Some("Fame"));
+}
+
+#[test]
+fn changing_the_context_refreshes_a_cloze_target_that_no_longer_fits() {
+    let (mut conn, clock) = setup();
+    let id = add(&mut conn, &clock, &full_card()).id;
+    let mut set_context = |context: &str| {
+        let update = CardUpdate {
+            context: Some(context.into()),
+            ..CardUpdate::default()
+        };
+        card::update(&mut conn, &clock, id, &update)
+            .unwrap()
+            .cloze_target
+    };
+    assert_eq!(set_context("So ephemeral!").as_deref(), Some("ephemeral"));
+    assert_eq!(
+        set_context("Ephemeral things").as_deref(),
+        Some("Ephemeral")
+    );
+    assert_eq!(set_context("Nothing here"), None);
+}

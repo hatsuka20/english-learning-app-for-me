@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # Copy the cross-built executables to Windows and start the app against a development database.
+# With --debug, use the executables from `scripts/build-win.sh --debug`.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-release=target/x86_64-pc-windows-msvc/release
-if [[ ! -f $release/eitan.exe || ! -f $release/eitan-mcp.exe ]]; then
-  echo "Executables not found. Run scripts/build-win.sh first." >&2
+profile=release
+[[ ${1:-} == --debug ]] && profile=debug
+build=target/x86_64-pc-windows-msvc/$profile
+if [[ ! -f $build/eitan.exe || ! -f $build/eitan-mcp.exe ]]; then
+  echo "Executables not found. Run scripts/build-win.sh${1:+ $1} first." >&2
   exit 1
 fi
 
@@ -19,7 +22,7 @@ mkdir -p "$dest"
 powershell.exe -NoProfile -Command \
   "Get-Process | Where-Object Path -eq '$win_dir\\eitan.exe' | Stop-Process -PassThru | Wait-Process"
 
-cp "$release/eitan.exe" "$release/eitan-mcp.exe" "$dest/"
+cp "$build/eitan.exe" "$build/eitan-mcp.exe" "$dest/"
 
 powershell.exe -NoProfile -Command \
   "Start-Process -FilePath '$win_dir\\eitan.exe' -WorkingDirectory '$win_dir' -ArgumentList '--db', '\"$win_dir\\eitan-dev.db\"'"

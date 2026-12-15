@@ -1,14 +1,26 @@
 #!/usr/bin/env bash
 # Cross-build the Windows app, its NSIS installer and the MCP server inside the dev container.
+# With --debug, build only the executables, with the development settings enabled.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 target=x86_64-pc-windows-msvc
+profile=release
+tauri_flags=
+cargo_flags=--release
+if [[ ${1:-} == --debug ]]; then
+  profile=debug
+  tauri_flags="--debug --no-bundle"
+  cargo_flags=
+fi
 
 scripts/dev.sh bash -euo pipefail -c "
-  [[ -d node_modules ]] || npm ci
-  npm run tauri build -- --runner cargo-xwin --target $target
-  cargo xwin build --release --locked --target $target -p eitan-mcp
+  npm ci --prefer-offline --no-audit --no-fund
+  npm run tauri build -- $tauri_flags --runner cargo-xwin --target $target
+  cargo xwin build $cargo_flags --locked --target $target -p eitan-mcp
 "
 
-ls -lh target/$target/release/{eitan,eitan-mcp}.exe target/$target/release/bundle/nsis/*.exe
+ls -lh target/$target/$profile/{eitan,eitan-mcp}.exe
+if [[ $profile == release ]]; then
+  ls -lh target/$target/release/bundle/nsis/*.exe
+fi

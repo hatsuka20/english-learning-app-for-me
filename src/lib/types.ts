@@ -1,0 +1,79 @@
+// Mirrors the serialized types of eitan-core.
+
+export type CardKind = "word" | "sentence";
+export type QuizType = "en_to_ja" | "ja_to_en" | "cloze" | "self";
+export type Rating = "again" | "good" | "easy";
+
+export interface Card {
+  id: number;
+  kind: CardKind;
+  english: string;
+  japanese: string;
+  context: string | null;
+  cloze_target: string | null;
+  note: string | null;
+  origin: "manual" | "mcp";
+  suspended: boolean;
+  created_at: string;
+  updated_at: string;
+  /** YYYY-MM-DD */
+  due_date: string;
+  review_count: number;
+  correct_count: number;
+  tags: string[];
+  distractors_ja: string[];
+  distractors_en: string[];
+}
+
+export interface NewCard {
+  kind: CardKind;
+  english: string;
+  japanese: string;
+  context: string;
+  note: string;
+  tags: string[];
+}
+
+/** Omitted fields stay unchanged. An empty string clears an optional field. */
+export type CardUpdate = Partial<NewCard & { suspended: boolean }>;
+
+export interface CardFilter {
+  query?: string;
+  tag?: string;
+  limit?: number;
+}
+
+export interface AddOutcome {
+  result: "added" | "duplicate";
+  card: Card;
+}
+
+export interface Tag {
+  id: number;
+  name: string;
+}
+
+export interface Quiz {
+  quiz_type: QuizType;
+  prompt: string;
+  choices: string[];
+  /** Null for the "self" type, which has no choices. */
+  correct_index: number | null;
+  card: Card;
+}
+
+export interface DueSummary {
+  remaining_today: number;
+  total_cards: number;
+}
+
+export interface Settings {
+  desired_retention: number;
+  max_interval_days: number;
+  daily_limit: number;
+  day_start_hour: number;
+  choice_count: number;
+  popup_interval_min: number;
+  quiet_hours: { start: string; end: string } | null;
+  debug_day_offset: number;
+}

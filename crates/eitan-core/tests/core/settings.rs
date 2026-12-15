@@ -17,6 +17,7 @@ fn defaults_match_the_plan() {
     assert_eq!(s.choice_count, 4);
     assert_eq!(s.popup_interval_min, 30);
     assert_eq!(s.quiet_hours, None);
+    assert_eq!(s.debug_day_offset, 0);
 }
 
 #[test]
@@ -91,6 +92,10 @@ fn out_of_range_values_are_rejected_and_nothing_is_saved() {
         },
         Settings {
             choice_count: 5,
+            ..d()
+        },
+        Settings {
+            debug_day_offset: 3651,
             ..d()
         },
         Settings {
