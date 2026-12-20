@@ -8,6 +8,7 @@ use std::{
 use crate::Result;
 
 const CONFIG_FILE: &str = "claude_desktop_config.json";
+const MSIX_PACKAGE: &str = "Claude_pzs8sxrjxfjjc";
 
 /// The `claude_desktop_config.json` entry that starts the MCP server.
 pub fn config_snippet(command: &Path, args: &[String]) -> String {
@@ -24,16 +25,22 @@ pub fn config_snippet(command: &Path, args: &[String]) -> String {
 }
 
 /// Where the Claude desktop app may read its configuration: the documented place under
-/// `%APPDATA%`, and the one the MSIX package redirects it to.
+/// `%APPDATA%`, where older MSIX packages redirect it, and where newer ones keep their data.
 pub fn config_candidates(appdata: Option<&Path>, local_appdata: Option<&Path>) -> Vec<PathBuf> {
     let documented = appdata.map(|dir| dir.join("Claude").join(CONFIG_FILE));
-    let msix = local_appdata.map(|dir| {
-        dir.join("Packages")
-            .join("Claude_pzs8sxrjxfjjc")
-            .join("LocalCache")
-            .join("Roaming")
-            .join("Claude")
-            .join(CONFIG_FILE)
+    let msix = local_appdata.into_iter().flat_map(|dir| {
+        [
+            dir.join("Packages")
+                .join(MSIX_PACKAGE)
+                .join("LocalCache")
+                .join("Roaming")
+                .join("Claude")
+                .join(CONFIG_FILE),
+            // Seen with Claude 19.39161 from the Microsoft Store.
+            dir.join("Claude-Data")
+                .join(MSIX_PACKAGE.to_lowercase())
+                .join(CONFIG_FILE),
+        ]
     });
     documented.into_iter().chain(msix).collect()
 }
