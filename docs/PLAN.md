@@ -428,7 +428,8 @@ Claude デスクトップアプリにローカル MCP サーバ `eitan-mcp.exe` 
 
 設定ファイルの場所には注意が要る。公式文書上の場所は `%APPDATA%\Claude\claude_desktop_config.json` だが、MSIX 版では実際に読まれるファイルが `%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\Claude\` 配下になり、Edit Config ボタンが別のファイルを開くという報告がある([claude-code issue #26073](https://github.com/anthropics/claude-code/issues/26073))。そのため次のようにする。
 
-- 設定画面で両方のパスの存在を調べ、存在するものを「エクスプローラーで開く」ボタン付きで表示する。
+- 新しいストア版(19.39161 で確認)は `%LOCALAPPDATA%\Claude-Data\claude_pzs8sxrjxfjjc\claude_desktop_config.json` を使う。
+- 設定画面でこれらのパスの存在を調べ、存在するものを「エクスプローラーで開く」ボタン付きで表示する。
 - アプリが Claude の設定ファイルを自動で書き換えることはしない。
 - フェーズ 6 で、設定ファイルを編集せずに済む `.mcpb`(デスクトップ拡張)も用意する。デスクトップ拡張はバイナリ形式の MCP サーバに対応している([Claude ヘルプセンター](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop))。
 

@@ -24,7 +24,7 @@ fn snippet_is_the_desktop_config_with_the_given_command() {
 }
 
 #[test]
-fn config_candidates_cover_the_documented_and_the_msix_location() {
+fn config_candidates_cover_the_documented_and_the_msix_locations() {
     let appdata = Path::new("/u/AppData/Roaming");
     let local = Path::new("/u/AppData/Local");
     assert_eq!(
@@ -38,9 +38,13 @@ fn config_candidates_cover_the_documented_and_the_msix_location() {
                 .join("Roaming")
                 .join("Claude")
                 .join("claude_desktop_config.json"),
+            local
+                .join("Claude-Data")
+                .join("claude_pzs8sxrjxfjjc")
+                .join("claude_desktop_config.json"),
         ]
     );
-    assert_eq!(claude::config_candidates(None, Some(local)).len(), 1);
+    assert_eq!(claude::config_candidates(None, Some(local)).len(), 2);
     assert!(claude::config_candidates(None, None).is_empty());
 }
 
