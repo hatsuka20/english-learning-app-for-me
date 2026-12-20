@@ -90,6 +90,12 @@ if (IS_DEBUG_BUILD) {
   });
 }
 
+const QUIZ_TYPES = [
+  { key: "en_to_ja", label: "英→日" },
+  { key: "ja_to_en", label: "日→英" },
+  { key: "cloze", label: "穴埋め" },
+] as const;
+
 const DEFAULT_QUIET_HOURS = { start: "23:00", end: "07:00" };
 
 export function SettingsTab() {
@@ -97,6 +103,7 @@ export function SettingsTab() {
   /** Null if this build cannot start with Windows. */
   const [autostart, setAutostart] = useState<boolean | null>(null);
   const [quietHoursEnabled, setQuietHoursEnabled] = useState(false);
+  const [quizTypes, setQuizTypes] = useState<Settings["quiz_types"] | null>(null);
   const [notice, setNotice] = useState<{ text: string; isError: boolean } | null>(null);
 
   useEffect(() => {
@@ -105,6 +112,7 @@ export function SettingsTab() {
         setSettings(settings);
         setAutostart(autostart);
         setQuietHoursEnabled(settings.quiet_hours !== null);
+        setQuizTypes(settings.quiz_types);
       },
       (error) => setNotice({ text: errorMessage(error), isError: true }),
     );
@@ -120,6 +128,9 @@ export function SettingsTab() {
         changed[key] = Number(form.get(key)) / scale;
       }
       changed.pause_in_fullscreen = form.has("pause_in_fullscreen");
+      changed.choice_count = Number(form.get("choice_count"));
+      changed.shortcut = String(form.get("shortcut")).trim();
+      if (quizTypes) changed.quiz_types = quizTypes;
       changed.quiet_hours = quietHoursEnabled
         ? { start: `${form.get("quiet_start")}:00`, end: `${form.get("quiet_end")}:00` }
         : null;
@@ -198,6 +209,60 @@ export function SettingsTab() {
             </>
           )}
         </div>
+
+        <div className="setting">
+          <label htmlFor="shortcut">登録画面を開くショートカット</label>
+          <span>
+            <input
+              id="shortcut"
+              name="shortcut"
+              spellCheck={false}
+              defaultValue={settings.shortcut}
+              placeholder="Ctrl+Alt+E"
+              aria-describedby="shortcut-help"
+            />
+          </span>
+          <small id="shortcut-help">
+            英文をコピーしてから押すと、その英文を入れた登録画面が開きます。空欄にすると使いません。
+          </small>
+        </div>
+
+        <h2>出題</h2>
+        <fieldset className="choice-count">
+          <legend>選択肢の数</legend>
+          {[4, 6].map((count) => (
+            <label key={count} className="check">
+              <input
+                type="radio"
+                name="choice_count"
+                value={count}
+                defaultChecked={settings.choice_count === count}
+              />
+              {count} 択
+            </label>
+          ))}
+        </fieldset>
+        {quizTypes && (
+          <fieldset className="quiz-types">
+            <legend>出題形式</legend>
+            {QUIZ_TYPES.map(({ key, label }) => {
+              const isLastOn = quizTypes[key] && Object.values(quizTypes).filter(Boolean).length === 1;
+              return (
+                <label key={key} className="check">
+                  <input
+                    type="checkbox"
+                    checked={quizTypes[key]}
+                    // At least one type stays on.
+                    disabled={isLastOn}
+                    onChange={(event) => setQuizTypes({ ...quizTypes, [key]: event.target.checked })}
+                  />
+                  {label}
+                </label>
+              );
+            })}
+            <small>穴埋めは、穴埋め対象があるカードにだけ出ます。</small>
+          </fieldset>
+        )}
 
         <h2>復習</h2>
         {REVIEW_FIELDS.map((field) => (

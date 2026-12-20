@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef } from "react";
+import { useCallback, useEffect, useEffectEvent, useReducer, useRef } from "react";
 import { api, errorMessage } from "../../lib/api";
 import type { Quiz, Rating } from "../../lib/types";
 import { AnswerDetails } from "./AnswerDetails";
@@ -91,6 +91,47 @@ export function QuizWindow({ isPopup }: Props) {
     }
   }
 
+  function reveal() {
+    stopClock();
+    dispatch({ type: "reveal" });
+  }
+
+  /** 1–6 pick a choice, Enter moves on, Escape closes. Every key has a button as well. */
+  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return;
+    // A focused button already acts on Enter by itself.
+    if (event.key === "Enter" && event.target instanceof HTMLButtonElement) return;
+    if (event.key === "Escape") {
+      void close();
+      return;
+    }
+    const number = /^[1-9]$/.test(event.key) ? Number(event.key) : null;
+    switch (session.phase) {
+      case "asking":
+        if (session.quiz.correct_index === null) {
+          if (event.key === "Enter") reveal();
+        } else if (number !== null && number <= session.quiz.choices.length) {
+          answer(session.quiz, number - 1);
+        }
+        break;
+      case "revealed":
+        if (number === 1) void submitAndAdvance(session.quiz, "good");
+        if (number === 2) void submitAndAdvance(session.quiz, "again");
+        break;
+      case "answered":
+        if (event.key === "Enter") {
+          void submitAndAdvance(session.quiz, session.correct ? "good" : "again");
+        }
+        break;
+    }
+  });
+
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => onKeyDown(event);
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, []);
+
   async function close() {
     if (session.phase === "answered") {
       // Closing before the automatic advance must not lose the answer.
@@ -141,6 +182,9 @@ export function QuizWindow({ isPopup }: Props) {
 
   const { quiz, remaining } = session;
   const isSelfReport = quiz.correct_index === null;
+  const isLong =
+    quiz.quiz_type === "cloze" || (quiz.card.kind === "sentence" && quiz.quiz_type !== "ja_to_en");
+  const choicesInEnglish = quiz.quiz_type === "ja_to_en" || quiz.quiz_type === "cloze";
   return (
     <main className="quiz">
       <header className="quiz-header" data-tauri-drag-region>
@@ -152,16 +196,21 @@ export function QuizWindow({ isPopup }: Props) {
 
       <div className="quiz-body">
         <div className="prompt">
-          <p className={quiz.card.kind === "sentence" ? "prompt-text sentence" : "prompt-text"}>
+          <p
+            className={isLong ? "prompt-text sentence" : "prompt-text"}
+            lang={quiz.quiz_type === "ja_to_en" ? "ja" : "en"}
+          >
             {quiz.prompt}
           </p>
-          {session.phase === "asking" && quiz.card.context && (
-            <p className="prompt-context">{quiz.card.context}</p>
+          {session.phase === "asking" && quiz.hint && (
+            <p className="prompt-context" lang={quiz.quiz_type === "cloze" ? "ja" : "en"}>
+              {quiz.hint}
+            </p>
           )}
         </div>
 
         {!isSelfReport && (
-          <div className="choices">
+          <div className="choices" lang={choicesInEnglish ? "en" : "ja"}>
             {quiz.choices.map((choice, index) => (
               <button
                 key={choice}
@@ -173,6 +222,7 @@ export function QuizWindow({ isPopup }: Props) {
                 disabled={session.phase !== "asking"}
                 onClick={() => answer(quiz, index)}
               >
+                <kbd aria-hidden="true">{index + 1}</kbd>
                 {choice}
               </button>
             ))}
@@ -185,13 +235,7 @@ export function QuizWindow({ isPopup }: Props) {
       {session.phase === "asking" && (
         <div className="actions">
           {isSelfReport ? (
-            <button
-              className="primary"
-              onClick={() => {
-                stopClock();
-                dispatch({ type: "reveal" });
-              }}
-            >
+            <button className="primary" onClick={reveal}>
               答えを見る
             </button>
           ) : (

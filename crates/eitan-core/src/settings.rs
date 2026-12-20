@@ -15,6 +15,7 @@ pub struct Settings {
     /// Local hour at which a study day starts.
     pub day_start_hour: u8,
     pub choice_count: u8,
+    pub quiz_types: QuizTypes,
     pub popup_interval_min: u32,
     /// How many cards one popup asks at most.
     pub session_size: u32,
@@ -24,8 +25,29 @@ pub struct Settings {
     /// Whether the app has turned on autostart once. The operating system holds the current
     /// state, so that a choice made in the Task Manager is respected.
     pub autostart_configured: bool,
+    /// Opens the add form with the copied text, such as "Ctrl+Alt+E". Empty turns it off. The app
+    /// checks the syntax, which depends on the platform.
+    pub shortcut: String,
     /// Moves the clock forward for manual testing. Only debug builds of the app apply it.
     pub debug_day_offset: u32,
+}
+
+/// Which quiz types may be asked. At least one is on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct QuizTypes {
+    pub en_to_ja: bool,
+    pub ja_to_en: bool,
+    pub cloze: bool,
+}
+
+impl Default for QuizTypes {
+    fn default() -> Self {
+        Self {
+            en_to_ja: true,
+            ja_to_en: true,
+            cloze: true,
+        }
+    }
 }
 
 /// Half-open local time range `[start, end)`. It may cross midnight.
@@ -53,18 +75,20 @@ impl Default for Settings {
             daily_limit: 50,
             day_start_hour: 4,
             choice_count: 4,
+            quiz_types: QuizTypes::default(),
             popup_interval_min: 30,
             session_size: 5,
             quiet_hours: None,
             pause_in_fullscreen: true,
             autostart_configured: false,
+            shortcut: "Ctrl+Alt+E".into(),
             debug_day_offset: 0,
         }
     }
 }
 
 impl Settings {
-    fn validate(&self) -> Result<()> {
+    pub fn validate(&self) -> Result<()> {
         let checks = [
             (
                 "desired_retention",
@@ -78,10 +102,15 @@ impl Settings {
             ("day_start_hour", self.day_start_hour <= 23),
             ("choice_count", matches!(self.choice_count, 4 | 6)),
             (
+                "quiz_types",
+                self.quiz_types.en_to_ja || self.quiz_types.ja_to_en || self.quiz_types.cloze,
+            ),
+            (
                 "popup_interval_min",
                 (1..=1440).contains(&self.popup_interval_min),
             ),
             ("session_size", (1..=50).contains(&self.session_size)),
+            ("shortcut", self.shortcut.len() <= 40),
             ("debug_day_offset", self.debug_day_offset <= 3650),
         ];
         match checks.iter().find(|(_, valid)| !valid) {

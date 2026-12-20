@@ -6,13 +6,14 @@ mod claude;
 mod commands;
 mod fullscreen;
 mod scheduler;
+mod shortcut;
 mod state;
 mod tray;
 mod windows;
 
 use std::path::PathBuf;
 
-use eitan_core::db;
+use eitan_core::{db, settings};
 use tauri::{AppHandle, Manager, RunEvent, WindowEvent};
 
 use crate::state::AppState;
@@ -36,6 +37,8 @@ fn main() {
         }
     }
     builder
+        .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(shortcut::plugin())
         .plugin(
             tauri_plugin_log::Builder::new()
                 .level(log::LevelFilter::Info)
@@ -92,6 +95,14 @@ fn start(app: &AppHandle, db_argument: Option<PathBuf>) -> Result<(), Box<dyn st
     tray::init(app)?;
     if let Err(error) = autostart::configure_on_start(app) {
         log::error!("cannot configure autostart: {error}");
+    }
+    let keys = app
+        .state::<AppState>()
+        .with_db(|conn, _| settings::load(conn))?
+        .shortcut;
+    // Another app may hold the keys. The settings tab says so when the user saves them again.
+    if let Err(error) = shortcut::apply(app, &keys) {
+        log::error!("{error}");
     }
     scheduler::start(app.clone());
     // Started by hand, the app shows that it is running. Started with Windows, it stays in the

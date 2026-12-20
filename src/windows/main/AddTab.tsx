@@ -14,7 +14,8 @@ function loadLastTags(): string[] {
   }
 }
 
-export function AddTab() {
+/** `prefill` goes into the English field of the first form. */
+export function AddTab({ prefill }: { prefill: string }) {
   const [tags, setTags] = useState(loadLastTags);
   /** Changing the key starts an empty form, which also moves the focus back to the first field. */
   const [formKey, setFormKey] = useState(0);
@@ -59,7 +60,14 @@ export function AddTab() {
       )}
       <CardForm
         key={formKey}
-        initial={{ kind: "word", english: "", japanese: "", context: "", note: "", tags }}
+        initial={{
+          kind: "word",
+          english: formKey === 0 ? prefill : "",
+          japanese: "",
+          context: "",
+          note: "",
+          tags,
+        }}
         suggestKind
         submitLabel="登録"
         onSubmit={add}

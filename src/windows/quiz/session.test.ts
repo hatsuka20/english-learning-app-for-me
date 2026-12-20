@@ -6,6 +6,7 @@ const card = { id: 1, english: "ephemeral", japanese: "はかない" } as Card;
 const choiceQuiz: Quiz = {
   quiz_type: "en_to_ja",
   prompt: "ephemeral",
+  hint: null,
   choices: ["永遠の", "はかない", "巨大な", "重い"],
   correct_index: 1,
   card,

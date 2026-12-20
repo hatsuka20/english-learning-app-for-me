@@ -32,6 +32,10 @@ export interface NewCard {
   context: string;
   note: string;
   tags: string[];
+  /** Sentence cards only. Empty lets eitan-core decide for word cards. */
+  cloze_target?: string;
+  distractors_ja?: string[];
+  distractors_en?: string[];
 }
 
 /** Omitted fields stay unchanged. An empty string clears an optional field. */
@@ -56,6 +60,8 @@ export interface Tag {
 export interface Quiz {
   quiz_type: QuizType;
   prompt: string;
+  /** Under the prompt: the context for en_to_ja, the translation for cloze. */
+  hint: string | null;
   choices: string[];
   /** Null for the "self" type, which has no choices. */
   correct_index: number | null;
@@ -81,11 +87,14 @@ export interface Settings {
   daily_limit: number;
   day_start_hour: number;
   choice_count: number;
+  quiz_types: { en_to_ja: boolean; ja_to_en: boolean; cloze: boolean };
   popup_interval_min: number;
   session_size: number;
   /** Local times as HH:MM:SS. */
   quiet_hours: { start: string; end: string } | null;
   pause_in_fullscreen: boolean;
   autostart_configured: boolean;
+  /** Such as "Ctrl+Alt+E". Empty turns it off. */
+  shortcut: string;
   debug_day_offset: number;
 }

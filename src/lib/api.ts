@@ -70,6 +70,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   card_not_found: "このカードはすでに削除されています。",
   duplicate_english: "同じ英語のカードがすでにあります。",
   invalid: "入力内容に誤りがあります。",
+  shortcut:
+    "ショートカットを登録できません。書き方が違うか、ほかのアプリが同じキーを使っています。",
 };
 
 /** A message for the user. The details go to the console. */
