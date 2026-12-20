@@ -14,7 +14,7 @@ Windows 11 のタスクトレイに常駐し、登録した英単語・英文を
 ## 開発環境
 
 必要なのは WSL2 と Docker だけ。Rust、Node.js、Tauri の依存、クロスビルドの道具は `docker/Dockerfile` のイメージに入っている。
-`scripts/dev.sh` に渡したコマンドがコンテナ内で動く。イメージは初回に自動で作られる(数分かかる)。
+`scripts/dev.sh` に渡したコマンドがコンテナ内で動く。イメージは初回と `docker/` を変えたときに自動で作られる(数分かかり、その間は進み具合が表示される)。
 
 ```bash
 scripts/dev.sh npm ci
