@@ -7,7 +7,8 @@ test.use({ viewport: { width: 420, height: 440 } });
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const choice = (page: Page, name: string) => page.locator(".choice", { hasText: name });
 
-// The mock asks, in this order: ephemeral, tarnished, reluctant, give up (self-report), a sentence.
+// The mock asks, in this order: ephemeral, tarnished, reluctant, give up (self-report), and a
+// sentence as a cloze. The answer is the 2nd, 3rd, 4th and 2nd choice.
 test.beforeEach(async ({ page }) => {
   await page.clock.install();
   await page.goto("/#quiz");
@@ -90,12 +91,71 @@ test("the whole queue can be finished with the mouse only", async ({ page }) => 
   await expect(page.getByText("諦める")).toBeVisible();
   await button(page, "覚えていた").click();
 
-  await choice(page, "夢にふけって").click();
-  // Even the longest answer fits into the window.
+  await expect(page.locator(".prompt-text")).toHaveText(
+    "It does not do to _____ on dreams and forget to live.",
+  );
+  await expect(
+    page.getByText("夢にふけって、生きることを忘れてしまうのはよくない。"),
+  ).toBeVisible();
+  await choice(page, "dwell").click();
+  // Even the longest quiz fits into the window.
   await expect(button(page, "簡単")).toBeInViewport({ ratio: 1 });
   await expect(button(page, "あとで")).toBeInViewport({ ratio: 1 });
   await button(page, "簡単").click();
   await expect(page.getByText("今日の復習は終わりです。")).toBeVisible();
+});
+
+const prompt = (page: Page) => page.locator(".prompt-text");
+const status = (page: Page) => page.getByRole("status");
+
+test("number keys answer, Enter moves on and Escape closes", async ({ page }) => {
+  await page.keyboard.press("1");
+  await expect(status(page)).toHaveText("不正解");
+  await page.keyboard.press("Enter");
+  await expect(prompt(page)).toHaveText("tarnished");
+
+  await page.keyboard.press("3");
+  await expect(status(page)).toHaveText("正解");
+  await page.keyboard.press("Enter"); // No need to wait 1.5 seconds.
+  await expect(prompt(page)).toHaveText("reluctant");
+  await expect(page.getByText("残り 4 問")).toBeVisible();
+
+  await page.keyboard.press("9"); // There is no 9th choice.
+  await expect(status(page)).toHaveCount(0);
+  const closed = closing(page);
+  await page.keyboard.press("Escape");
+  await closed;
+});
+
+test("a self-report quiz works with the keyboard", async ({ page }) => {
+  for (const key of ["2", "3", "4"]) {
+    await page.keyboard.press(key);
+    await expect(status(page)).toHaveText("正解");
+    await page.keyboard.press("Enter");
+  }
+  await expect(prompt(page)).toHaveText("give up");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("諦める")).toBeVisible();
+  await page.keyboard.press("1"); // 覚えていた
+  await expect(prompt(page)).toContainText("_____");
+  await expect(page.getByText("残り 1 問")).toBeVisible();
+});
+
+test("six choices fit into the window and answer to the keys up to 6", async ({ page }) => {
+  await page.evaluate(() => (location.hash = "#settings"));
+  await page.getByLabel("6 択").check();
+  await page.getByRole("button", { name: "保存" }).click();
+  await expect(status(page)).toHaveText("保存しました。");
+  await page.evaluate(() => (location.hash = "#quiz"));
+
+  await expect(page.locator(".choice")).toHaveCount(6);
+  for (const element of await page.locator(".choice").all()) {
+    await expect(element).toBeInViewport({ ratio: 1 });
+  }
+  await expect(button(page, "わからない")).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("6");
+  await expect(status(page)).toHaveText("不正解");
+  await expect(page.locator(".choice").nth(5)).toHaveClass(/wrong/);
 });
 
 /** Resolves when the page asks to close its window. The mock only logs the request. */

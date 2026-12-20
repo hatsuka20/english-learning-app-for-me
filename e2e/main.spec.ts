@@ -205,3 +205,95 @@ test.describe("Claude connection", () => {
     await expect(section.getByRole("button", { name: "エクスプローラーで開く" })).toHaveCount(0);
   });
 });
+
+test("the quiz types and the number of choices are saved, and one type always stays on", async ({
+  page,
+}) => {
+  await page.goto("/#settings");
+  const types = ["英→日", "日→英", "穴埋め"].map((name) => page.getByLabel(name, { exact: true }));
+  for (const type of types) await expect(type).toBeChecked();
+  await expect(page.getByLabel("4 択")).toBeChecked();
+
+  await types[0].uncheck();
+  await types[2].uncheck();
+  await expect(types[1]).toBeDisabled();
+  await page.getByLabel("6 択").check();
+  await page.getByRole("button", { name: "保存" }).click();
+  await expect(page.getByRole("status")).toHaveText("保存しました。");
+
+  await page.getByRole("link", { name: "一覧" }).click();
+  await page.getByRole("link", { name: "設定" }).click();
+  await expect(types[0]).not.toBeChecked();
+  await expect(types[1]).toBeChecked();
+  await expect(page.getByLabel("6 択")).toBeChecked();
+});
+
+test("words of a sentence can be picked as the cloze target", async ({ page }) => {
+  await page.goto("/#add");
+  await page
+    .getByRole("textbox", { name: "英語", exact: true })
+    .fill("Never give up on your dreams.");
+  await page.getByRole("textbox", { name: "訳", exact: true }).fill("夢を諦めるな。");
+  const picker = page.getByRole("group", { name: "穴埋め対象(任意)" });
+  const word = (name: string) => picker.getByRole("button", { name, exact: true });
+
+  await word("give").click();
+  await word("up").click();
+  await expect(picker.getByText("Never _____ on your dreams.")).toBeVisible();
+  await expect(word("give")).toHaveAttribute("aria-pressed", "true");
+  await expect(word("on")).toHaveAttribute("aria-pressed", "false");
+  // Clicking a picked word starts over.
+  await word("up").click();
+  await expect(word("give")).toHaveAttribute("aria-pressed", "false");
+  await word("dreams").click();
+  await expect(picker.getByText("Never give up on your _____.")).toBeVisible();
+  await page.getByRole("button", { name: "登録" }).click();
+  await expect(page.getByRole("status")).toContainText("登録しました");
+
+  await page.getByRole("link", { name: "一覧" }).click();
+  await page.getByRole("row", { name: /Never give up/ }).click();
+  await expect(
+    page.getByRole("group", { name: "穴埋め対象(任意)" }).getByRole("button", { name: "dreams" }),
+  ).toHaveAttribute("aria-pressed", "true");
+});
+
+test("the distractors of a card can be read and edited", async ({ page }) => {
+  await page.goto("/#list");
+  await page.getByRole("row", { name: /ephemeral/ }).click();
+  const japanese = page.getByRole("textbox", { name: "誤答選択肢(日本語、1 行に 1 つ)" });
+  await expect(japanese).toHaveValue("永遠の\n巨大な");
+  await japanese.fill("永遠の\n巨大な\n 重い \n\n");
+  await page.getByRole("button", { name: "保存" }).click();
+  await page.getByRole("row", { name: /ephemeral/ }).click();
+  await expect(japanese).toHaveValue("永遠の\n巨大な\n重い");
+});
+
+test("the shortcut opens the form with the copied text", async ({ page }) => {
+  await page.goto(`/#add/${encodeURIComponent("ephemeral / fleeting")}`);
+  await expect(page.getByRole("textbox", { name: "英語", exact: true })).toHaveValue(
+    "ephemeral / fleeting",
+  );
+  await expect(page.getByRole("textbox", { name: "訳", exact: true })).toBeFocused();
+});
+
+test.describe(() => {
+  // The refused shortcut is logged.
+  test.use({ allowedErrors: [/kind: shortcut/] });
+
+  test("the shortcut can be changed, and a bad one is refused", async ({ page }) => {
+    await page.goto("/#settings");
+    const shortcut = page.getByRole("textbox", { name: "登録画面を開くショートカット" });
+    await expect(shortcut).toHaveValue("Ctrl+Alt+E");
+
+    await shortcut.fill("Ctrl+Alt+Nope");
+    await page.getByRole("button", { name: "保存" }).click();
+    await expect(page.getByRole("alert")).toContainText("ショートカットを登録できません");
+
+    await shortcut.fill("Ctrl+Shift+F2");
+    await page.getByRole("button", { name: "保存" }).click();
+    await expect(page.getByRole("status")).toHaveText("保存しました。");
+    await page.getByRole("link", { name: "一覧" }).click();
+    await page.getByRole("link", { name: "設定" }).click();
+    await expect(shortcut).toHaveValue("Ctrl+Shift+F2");
+  });
+});

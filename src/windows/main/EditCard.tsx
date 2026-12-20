@@ -39,10 +39,26 @@ export function EditCard({ id }: { id: number }) {
       )}
       {card && (
         <CardForm
-          initial={{ ...card, context: card.context ?? "", note: card.note ?? "" }}
+          initial={{
+            ...card,
+            context: card.context ?? "",
+            cloze_target: card.cloze_target ?? "",
+            note: card.note ?? "",
+          }}
           submitLabel="保存"
-          onSubmit={({ kind, english, japanese, context, note, tags }) =>
-            update({ kind, english, japanese, context, note, tags })
+          showDistractors
+          onSubmit={(form) =>
+            update({
+              kind: form.kind,
+              english: form.english,
+              japanese: form.japanese,
+              context: form.context,
+              cloze_target: form.cloze_target,
+              note: form.note,
+              tags: form.tags,
+              distractors_ja: form.distractors_ja,
+              distractors_en: form.distractors_en,
+            })
           }
         >
           <button type="button" onClick={() => void update({ suspended: !card.suspended })}>

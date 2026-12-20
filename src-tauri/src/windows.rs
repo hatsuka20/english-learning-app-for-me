@@ -43,6 +43,34 @@ pub fn show(app: &AppHandle, screen: Screen) {
     });
 }
 
+/// Opens the add form with `english` filled in.
+pub fn show_add(app: &AppHandle, english: &str) {
+    let hash = format!("add/{}", encode(english));
+    spawn(app, move |app| {
+        if let Some(window) = app.get_webview_window(MAIN) {
+            // The hash is encoded, so it cannot end the string.
+            window.eval(format!("location.hash = '{hash}'"))?;
+            window.unminimize()?;
+            window.show()?;
+            window.set_focus()?;
+            return Ok(());
+        }
+        build_main(app, &hash)
+    });
+}
+
+/// Like `encodeURIComponent`, but stricter: only letters, digits and `-_.~` stay as they are.
+fn encode(text: &str) -> String {
+    text.bytes()
+        .map(|byte| match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                (byte as char).to_string()
+            }
+            _ => format!("%{byte:02X}"),
+        })
+        .collect()
+}
+
 /// Brings the main window to the front as it is, or opens it.
 pub fn show_main(app: &AppHandle) {
     spawn(app, |app| {
@@ -91,7 +119,11 @@ fn url(hash: &str) -> WebviewUrl {
 }
 
 fn open_main(app: &AppHandle, screen: Screen) -> tauri::Result<()> {
-    WebviewWindowBuilder::new(app, MAIN, url(screen.hash()))
+    build_main(app, screen.hash())
+}
+
+fn build_main(app: &AppHandle, hash: &str) -> tauri::Result<()> {
+    WebviewWindowBuilder::new(app, MAIN, url(hash))
         .title("eitan")
         .inner_size(900.0, 760.0)
         .min_inner_size(480.0, 400.0)
@@ -128,4 +160,19 @@ fn bottom_right(app: &AppHandle) -> tauri::Result<Option<LogicalPosition<f64>>> 
             origin.y + size.height - QUIZ_SIZE.height - QUIZ_MARGIN,
         )
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::encode;
+
+    #[test]
+    fn encode_leaves_nothing_that_could_end_a_string_or_a_hash() {
+        assert_eq!(
+            encode("it's a \\ \"test\"\n#1"),
+            "it%27s%20a%20%5C%20%22test%22%0A%231"
+        );
+        assert_eq!(encode("はかない"), "%E3%81%AF%E3%81%8B%E3%81%AA%E3%81%84");
+        assert_eq!(encode("give-up_1.0~"), "give-up_1.0~");
+    }
 }

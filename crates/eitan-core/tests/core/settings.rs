@@ -1,7 +1,7 @@
 use chrono::NaiveTime;
 use eitan_core::{
     Error,
-    settings::{self, QuietHours, Settings},
+    settings::{self, QuietHours, QuizTypes, Settings},
 };
 
 use crate::support::setup;
@@ -20,6 +20,15 @@ fn defaults_match_the_plan() {
     assert_eq!(s.session_size, 5);
     assert!(s.pause_in_fullscreen);
     assert!(!s.autostart_configured);
+    assert_eq!(
+        s.quiz_types,
+        QuizTypes {
+            en_to_ja: true,
+            ja_to_en: true,
+            cloze: true
+        }
+    );
+    assert_eq!(s.shortcut, "Ctrl+Alt+E");
     assert_eq!(s.debug_day_offset, 0);
 }
 
@@ -95,6 +104,18 @@ fn out_of_range_values_are_rejected_and_nothing_is_saved() {
         },
         Settings {
             choice_count: 5,
+            ..d()
+        },
+        Settings {
+            quiz_types: QuizTypes {
+                en_to_ja: false,
+                ja_to_en: false,
+                cloze: false,
+            },
+            ..d()
+        },
+        Settings {
+            shortcut: "Ctrl+Alt+".repeat(10),
             ..d()
         },
         Settings {

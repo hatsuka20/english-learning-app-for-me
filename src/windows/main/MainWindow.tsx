@@ -29,9 +29,18 @@ export function MainWindow({ route }: { route: string }) {
         ) : tab === "settings" ? (
           <SettingsTab />
         ) : (
-          <AddTab />
+          // `#add/<text>` comes from the shortcut, with the copied text.
+          <AddTab key={param} prefill={decode(param)} />
         )}
       </main>
     </>
   );
+}
+
+function decode(param: string | undefined): string {
+  try {
+    return param ? decodeURIComponent(param) : "";
+  } catch {
+    return "";
+  }
 }

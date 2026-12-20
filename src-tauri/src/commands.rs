@@ -17,6 +17,7 @@ use tauri::{AppHandle, State};
 use crate::{
     autostart,
     claude::{self, ClaudeSetup},
+    shortcut,
     state::AppState,
 };
 
@@ -111,7 +112,26 @@ pub fn get_settings(state: State<'_, AppState>) -> CommandResult<Settings> {
 }
 
 #[tauri::command(async)]
-pub fn set_settings(state: State<'_, AppState>, settings: Settings) -> CommandResult<()> {
+pub fn set_settings(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    settings: Settings,
+) -> CommandResult<()> {
+    // Checked first, so that invalid settings do not change the shortcut either.
+    settings.validate()?;
+    let old = state.with_db(|conn, _| settings::load(conn))?.shortcut;
+    if settings.shortcut != old {
+        shortcut::apply(&app, &settings.shortcut).map_err(|detail| {
+            // Keep the old keys working when the new ones cannot be used.
+            if let Err(error) = shortcut::apply(&app, &old) {
+                log::error!("{error}");
+            }
+            CommandError {
+                kind: "shortcut",
+                detail,
+            }
+        })?;
+    }
     Ok(state.with_db(|conn, _| settings::save(conn, &settings))?)
 }
 

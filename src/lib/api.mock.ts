@@ -15,7 +15,7 @@ export function createMockApi(): Api {
       english: card.english.trim(),
       japanese: card.japanese.trim(),
       context: card.context || null,
-      cloze_target: null,
+      cloze_target: card.cloze_target || null,
       note: card.note || null,
       origin: "manual",
       suspended: false,
@@ -25,8 +25,8 @@ export function createMockApi(): Api {
       review_count: 0,
       correct_count: 0,
       tags: card.tags ?? [],
-      distractors_ja: [],
-      distractors_en: [],
+      distractors_ja: card.distractors_ja ?? [],
+      distractors_en: card.distractors_en ?? [],
     };
   }
 
@@ -37,6 +37,7 @@ export function createMockApi(): Api {
       context: "Fame in this world is ephemeral.",
       note: "lasting の対義語として出てきた",
       tags: ["Elden Ring"],
+      distractors_ja: ["永遠の", "巨大な"],
     }),
     makeCard({ english: "tarnished", japanese: "色あせた", tags: ["Elden Ring"] }),
     makeCard({ english: "reluctant", japanese: "気が進まない", tags: ["ハリー・ポッター 1巻"] }),
@@ -46,6 +47,8 @@ export function createMockApi(): Api {
       english: "It does not do to dwell on dreams and forget to live.",
       japanese: "夢にふけって、生きることを忘れてしまうのはよくない。",
       tags: ["ハリー・ポッター 1巻"],
+      cloze_target: "dwell",
+      distractors_en: ["linger", "dream", "forget"],
     }),
   ];
   let queue = cards.map((card) => card.id);
@@ -56,11 +59,13 @@ export function createMockApi(): Api {
     daily_limit: 50,
     day_start_hour: 4,
     choice_count: 4,
+    quiz_types: { en_to_ja: true, ja_to_en: true, cloze: true },
     popup_interval_min: 30,
     session_size: 3,
     quiet_hours: null,
     pause_in_fullscreen: true,
     autostart_configured: true,
+    shortcut: "Ctrl+Alt+E",
     debug_day_offset: 0,
   };
 
@@ -113,13 +118,46 @@ export function createMockApi(): Api {
       const card = find(queue[0]);
       // Show the fallback for a card without distractors once as well.
       if (card.english === "give up") {
-        return { quiz_type: "self", prompt: card.english, choices: [], correct_index: null, card };
+        const quiz_type = "self";
+        return {
+          quiz_type,
+          prompt: card.english,
+          hint: null,
+          choices: [],
+          correct_index: null,
+          card,
+        };
       }
-      const wrong = cards.filter((other) => other.id !== card.id).map((other) => other.japanese);
-      const correct_index = card.id % 4;
-      const choices = wrong.slice(0, 3);
-      choices.splice(correct_index, 0, card.japanese);
-      return { quiz_type: "en_to_ja", prompt: card.english, choices, correct_index, card };
+      const others = cards.filter((other) => other.id !== card.id);
+      const cloze = card.kind === "sentence" && card.cloze_target;
+      const answer = cloze ? card.cloze_target! : card.japanese;
+      const pool = cloze
+        ? [...card.distractors_en, ...others.filter((o) => o.kind === "word").map((o) => o.english)]
+        : [...card.distractors_ja, ...others.map((other) => other.japanese), "重い", "軽い"];
+      const choices = [...new Set(pool.filter((text) => text !== answer))].slice(
+        0,
+        settings.choice_count - 1,
+      );
+      // Puts the answer at a different place for each card.
+      const correct_index = card.id % (choices.length + 1);
+      choices.splice(correct_index, 0, answer);
+      return cloze
+        ? {
+            quiz_type: "cloze",
+            prompt: card.english.replace(answer, "_____"),
+            hint: card.japanese,
+            choices,
+            correct_index,
+            card,
+          }
+        : {
+            quiz_type: "en_to_ja",
+            prompt: card.english,
+            hint: card.context,
+            choices,
+            correct_index,
+            card,
+          };
     },
     async submitReview(cardId, _quizType, rating) {
       queue = queue.filter((id) => id !== cardId);
@@ -132,6 +170,11 @@ export function createMockApi(): Api {
       return settings;
     },
     async setSettings(changed) {
+      // Roughly what the app accepts: modifiers, then one key.
+      const keys = /^((Ctrl|Alt|Shift|Super)\+)+([A-Z0-9]|F[0-9]{1,2})$/;
+      if (changed.shortcut !== "" && !keys.test(changed.shortcut)) {
+        throw { kind: "shortcut", detail: changed.shortcut };
+      }
       settings = changed;
     },
     async getAutostart() {
