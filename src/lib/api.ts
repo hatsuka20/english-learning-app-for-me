@@ -6,6 +6,7 @@ import type {
   Card,
   CardFilter,
   CardUpdate,
+  ClaudeSetup,
   DueSummary,
   NewCard,
   Quiz,
@@ -35,6 +36,9 @@ export interface Api {
   /** Null if this build cannot start with Windows. */
   getAutostart(): Promise<boolean | null>;
   setAutostart(enabled: boolean): Promise<void>;
+  getClaudeSetup(): Promise<ClaudeSetup>;
+  /** Opens Explorer at `config_files[index]` of the setup. */
+  revealClaudeConfig(index: number): Promise<void>;
   closeWindow(): Promise<void>;
 }
 
@@ -53,6 +57,8 @@ const tauriApi: Api = {
   setSettings: (settings) => invoke("set_settings", { settings }),
   getAutostart: () => invoke("get_autostart"),
   setAutostart: (enabled) => invoke("set_autostart", { enabled }),
+  getClaudeSetup: () => invoke("get_claude_setup"),
+  revealClaudeConfig: (index) => invoke("reveal_claude_config", { index }),
   closeWindow: () => getCurrentWindow().close(),
 };
 

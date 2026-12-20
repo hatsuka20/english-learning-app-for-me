@@ -276,6 +276,62 @@ tbody tr:hover {
   max-width: 620px;
 }
 
+.claude {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.claude p {
+  margin: 0;
+}
+
+.claude ol {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding-left: 1.4em;
+}
+
+.claude ol > li {
+  display: grid;
+  gap: 8px;
+}
+
+.snippet {
+  margin: 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: 13px;
+  user-select: text;
+}
+
+.config-files {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.config-files li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.config-files code {
+  word-break: break-all;
+}
+
+.claude .error {
+  color: var(--bad);
+}
+
 .settings h2 {
   margin: 0;
   font-size: 16px;

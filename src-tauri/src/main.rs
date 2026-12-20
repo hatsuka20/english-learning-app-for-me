@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod autostart;
+mod claude;
 mod commands;
 mod fullscreen;
 mod scheduler;
@@ -50,6 +51,8 @@ fn main() {
             commands::set_settings,
             commands::get_autostart,
             commands::set_autostart,
+            commands::get_claude_setup,
+            commands::reveal_claude_config,
         ])
         .setup(|app| {
             start(app.handle(), db_argument)
@@ -78,7 +81,10 @@ fn main() {
 }
 
 fn start(app: &AppHandle, db_argument: Option<PathBuf>) -> Result<(), Box<dyn std::error::Error>> {
-    app.manage(AppState::open(&db::default_db_path(db_argument)?)?);
+    let development = db_argument.is_some();
+    let db_path = db::default_db_path(db_argument)?;
+    app.manage(AppState::open(&db_path)?);
+    claude::init(app, &db_path, development)?;
     tray::init(app)?;
     if let Err(error) = autostart::enable_on_first_run(app) {
         log::error!("cannot turn on autostart: {error}");

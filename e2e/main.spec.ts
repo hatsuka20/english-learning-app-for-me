@@ -171,3 +171,37 @@ test("autostart can be turned off", async ({ page }) => {
   await page.getByRole("link", { name: "設定" }).click();
   await expect(autostart).not.toBeChecked();
 });
+
+test.describe("Claude connection", () => {
+  test("copies the configuration for Claude", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto("/#settings");
+    const section = page.getByRole("region", { name: "Claude 連携" });
+    const snippet = section.locator("pre");
+    await expect(snippet).toContainText('"eitan"');
+    await expect(snippet).toContainText("eitan-mcp.exe");
+
+    await section.getByRole("button", { name: "コピー" }).click();
+    await expect(section.getByRole("status")).toHaveText("コピーしました。");
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(JSON.parse(copied)).toEqual(JSON.parse((await snippet.textContent()) ?? ""));
+  });
+
+  test("lists only the configuration files that exist and opens them", async ({ page }) => {
+    await page.goto("/#settings");
+    const section = page.getByRole("region", { name: "Claude 連携" });
+    await expect(section.getByText(/Packages\\Claude_pzs8sxrjxfjjc/)).toBeVisible();
+    await expect(section.getByText(/AppData\\Roaming\\Claude/)).toHaveCount(0);
+
+    const opened = page.waitForEvent("console", (m) => m.text().startsWith("revealClaudeConfig"));
+    await section.getByRole("button", { name: "エクスプローラーで開く" }).click();
+    expect((await opened).text()).toBe("revealClaudeConfig 1");
+  });
+
+  test("explains how to create the configuration file when there is none", async ({ page }) => {
+    await page.goto("/?no-claude-config#settings");
+    const section = page.getByRole("region", { name: "Claude 連携" });
+    await expect(section.getByText(/設定ファイルが見つかりません/)).toBeVisible();
+    await expect(section.getByRole("button", { name: "エクスプローラーで開く" })).toHaveCount(0);
+  });
+});

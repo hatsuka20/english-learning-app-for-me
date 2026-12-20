@@ -67,6 +67,14 @@ export interface DueSummary {
   total_cards: number;
 }
 
+export interface ClaudeSetup {
+  /** To paste into claude_desktop_config.json. */
+  snippet: string;
+  server_path: string;
+  server_exists: boolean;
+  config_files: { path: string; exists: boolean }[];
+}
+
 export interface Settings {
   desired_retention: number;
   max_interval_days: number;

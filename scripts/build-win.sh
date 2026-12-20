@@ -14,10 +14,13 @@ if [[ ${1:-} == --debug ]]; then
   cargo_flags=
 fi
 
+# The app bundles the MCP server (src-tauri/tauri.windows.conf.json), so build that first.
 scripts/dev.sh bash -euo pipefail -c "
   npm ci --prefer-offline --no-audit --no-fund
-  npm run tauri build -- $tauri_flags --runner cargo-xwin --target $target
   cargo xwin build $cargo_flags --locked --target $target -p eitan-mcp
+  mkdir -p src-tauri/binaries
+  cp target/$target/$profile/eitan-mcp.exe src-tauri/binaries/eitan-mcp-$target.exe
+  npm run tauri build -- $tauri_flags --runner cargo-xwin --target $target
 "
 
 ls -lh target/$target/$profile/{eitan,eitan-mcp}.exe

@@ -4,6 +4,7 @@
 //! number generator: callers pass a [`clock::Clock`] and an RNG.
 
 pub mod card;
+pub mod claude;
 pub mod clock;
 pub mod db;
 mod error;
@@ -12,6 +13,7 @@ pub mod queue;
 pub mod quiz;
 pub mod settings;
 pub mod srs;
+pub mod stats;
 pub mod tag;
 
 pub use error::{Error, Result};
