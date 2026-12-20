@@ -479,6 +479,7 @@ scripts/build-win.sh   # クロスビルド。内部で scripts/dev.sh を使う
 - `ci.yml`(push と PR で実行):
   - `ubuntu-latest`: `cargo fmt --check`、`cargo clippy -- -D warnings`、`cargo test --workspace`、`npm run typecheck`、`npm run lint`、`npm test`、`npm run test:ui`
   - `windows-latest`: `tauri build` を実行し、インストーラと `eitan-mcp.exe` を artifact に保存
+- `ci.yml` は `main` への push(PR のマージ)でだけ、両方のジョブが通ったあとにインストーラを GitHub Release(タグ `build-<実行番号>`)に添付する。依頼者の要望で追加した。
 - `release.yml`(`v*` タグで実行): `tauri-action` で NSIS インストーラを GitHub Release に添付する。
 - コード署名はしない。初回実行時に SmartScreen の警告が出ることを許容する。
 

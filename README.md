@@ -5,7 +5,7 @@ Windows 11 のタスクトレイに常駐し、登録した英単語・英文を
 
 ## 使い始める
 
-1. `scripts/build-win.sh` で作ったインストーラ(`target/x86_64-pc-windows-msvc/release/bundle/nsis/`)か、CI の artifact `eitan-setup` に入っているインストーラを実行する。署名していないため SmartScreen の警告が出ることがある。
+1. `scripts/build-win.sh` で作ったインストーラ(`target/x86_64-pc-windows-msvc/release/bundle/nsis/`)か、[GitHub の Releases](https://github.com/hatsuka20/english-learning-app-for-me/releases/latest) にあるインストーラ(`eitan_<版>_x64-setup.exe`)を実行する。Release は main にマージするたびに CI が作る。署名していないため SmartScreen の警告が出ることがある。
 2. 起動するとメインウィンドウが開き、タスクトレイに常駐する。次回からは Windows の起動時に自動で立ち上がり、そのときはトレイにだけ常駐する(設定でオフにできる)。
 3. トレイアイコンを右クリックし、「単語を登録」から追加する。英文をコピーして Ctrl+Alt+E を押すと、その英文を入れた登録画面が開く(キーは設定で変えられる)。登録した翌日から出題される。
    クイズは 1〜6 のキーで答え、Enter で次へ進み、Esc で閉じる。
