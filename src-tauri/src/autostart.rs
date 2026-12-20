@@ -29,17 +29,29 @@ pub fn set_enabled(app: &AppHandle, enabled: bool) -> Result<()> {
     Ok(())
 }
 
-/// Turns autostart on when the app runs for the first time, and never again.
-pub fn enable_on_first_run(app: &AppHandle) -> Result<()> {
-    if app.try_state::<AutoLaunchManager>().is_none() {
+/// Marks a start by autostart, so that it can stay in the tray.
+pub const ARG: &str = "--autostart";
+
+pub fn started_by_autostart() -> bool {
+    std::env::args_os().skip(1).any(|arg| arg == ARG)
+}
+
+/// Turns autostart on when the app runs for the first time. Later, if autostart is on, points it
+/// at this executable: the first run may have been another copy, such as one in Downloads before
+/// installing.
+pub fn configure_on_start(app: &AppHandle) -> Result<()> {
+    let Some(manager) = app.try_state::<AutoLaunchManager>() else {
         return Ok(());
-    }
+    };
     let state = app.state::<AppState>();
     let mut settings = state.with_db(|conn, _| settings::load(conn))?;
     if !settings.autostart_configured {
-        set_enabled(app, true)?;
+        manager.enable()?;
         settings.autostart_configured = true;
         state.with_db(|conn, _| settings::save(conn, &settings))?;
+    } else if manager.is_enabled()? {
+        // Rewrites the registered command with the current path and arguments.
+        manager.enable()?;
     }
     Ok(())
 }

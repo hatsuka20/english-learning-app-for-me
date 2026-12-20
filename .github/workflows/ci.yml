@@ -67,3 +67,9 @@ jobs:
             target/release/eitan-mcp.exe
             target/release/bundle/nsis/*.exe
           if-no-files-found: error
+      # The installer alone, so that it is easy to find.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: eitan-setup
+          path: target/release/bundle/nsis/*.exe
+          if-no-files-found: error

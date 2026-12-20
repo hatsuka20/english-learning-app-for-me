@@ -28,7 +28,11 @@ fn main() {
             windows::show_main(app);
         }));
         if !cfg!(debug_assertions) {
-            builder = builder.plugin(tauri_plugin_autostart::Builder::new().build());
+            builder = builder.plugin(
+                tauri_plugin_autostart::Builder::new()
+                    .arg(autostart::ARG)
+                    .build(),
+            );
         }
     }
     builder
@@ -86,11 +90,13 @@ fn start(app: &AppHandle, db_argument: Option<PathBuf>) -> Result<(), Box<dyn st
     app.manage(AppState::open(&db_path)?);
     claude::init(app, &db_path, development)?;
     tray::init(app)?;
-    if let Err(error) = autostart::enable_on_first_run(app) {
-        log::error!("cannot turn on autostart: {error}");
+    if let Err(error) = autostart::configure_on_start(app) {
+        log::error!("cannot configure autostart: {error}");
     }
     scheduler::start(app.clone());
-    if cfg!(debug_assertions) {
+    // Started by hand, the app shows that it is running. Started with Windows, it stays in the
+    // tray. Development builds always open the window.
+    if cfg!(debug_assertions) || !autostart::started_by_autostart() {
         windows::show_main(app);
     }
     Ok(())
