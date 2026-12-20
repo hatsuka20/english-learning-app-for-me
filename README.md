@@ -5,11 +5,11 @@ Windows 11 のタスクトレイに常駐し、登録した英単語・英文を
 
 ## 使い始める
 
-1. `scripts/build-win.sh` で作ったインストーラ(`target/x86_64-pc-windows-msvc/release/bundle/nsis/`)か、CI の artifact `eitan-windows-x64` に入っているインストーラを実行する。署名していないため SmartScreen の警告が出ることがある。
-2. 起動するとトレイに常駐する。ウィンドウは出ない。次回からは Windows の起動時に自動で立ち上がる(設定でオフにできる)。
+1. `scripts/build-win.sh` で作ったインストーラ(`target/x86_64-pc-windows-msvc/release/bundle/nsis/`)か、CI の artifact `eitan-setup` に入っているインストーラを実行する。署名していないため SmartScreen の警告が出ることがある。
+2. 起動するとメインウィンドウが開き、タスクトレイに常駐する。次回からは Windows の起動時に自動で立ち上がり、そのときはトレイにだけ常駐する(設定でオフにできる)。
 3. トレイアイコンを右クリックし、「単語を登録」から追加する。登録した翌日から出題される。
 
-4. Claude デスクトップアプリから登録するには、「設定」タブの「Claude 連携」の手順に従う。
+4. Claude デスクトップアプリから登録するには、「設定」タブの「Claude 連携」の手順に従う。登録した eitan は、この PC の Claude デスクトップアプリの普通のチャットで使える。プロジェクト内の会話やブラウザ版の claude.ai からは使えなかった。
 
 データは `%USERPROFILE%\.eitan\eitan.db`、ログは `%LOCALAPPDATA%\io.github.hatsuka20.eitan\logs` にある。
 
