@@ -151,6 +151,48 @@ fn update_changes_only_the_given_fields() {
 }
 
 #[test]
+fn update_can_add_tags_and_distractors_without_repeating_any() {
+    let (mut conn, clock) = setup();
+    let before = add(&mut conn, &clock, &full_card());
+    let after = card::update(
+        &mut conn,
+        &clock,
+        before.id,
+        &CardUpdate {
+            add_tags: vec!["elden ring".into(), " ゲーム ".into()],
+            add_distractors_ja: vec!["巨大な".into(), "重い".into()],
+            add_distractors_en: vec!["Eternal".into(), "ethereal".into()],
+            ..CardUpdate::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(after.tags, ["Elden Ring", "ゲーム", "本"]);
+    assert_eq!(after.distractors_ja, ["永遠の", "巨大な", "重い"]);
+    assert_eq!(after.distractors_en, ["eternal", "ethereal"]);
+}
+
+#[test]
+fn added_tags_go_after_replaced_ones() {
+    let (mut conn, clock) = setup();
+    let id = add(&mut conn, &clock, &full_card()).id;
+    let after = card::update(
+        &mut conn,
+        &clock,
+        id,
+        &CardUpdate {
+            tags: Some(vec!["A".into()]),
+            add_tags: vec!["B".into()],
+            distractors_ja: Some(vec![]),
+            add_distractors_ja: vec!["軽い".into()],
+            ..CardUpdate::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(after.tags, ["A", "B"]);
+    assert_eq!(after.distractors_ja, ["軽い"]);
+}
+
+#[test]
 fn update_can_change_the_case_of_its_own_english() {
     let (mut conn, clock) = setup();
     let id = add(&mut conn, &clock, &word("polish", "磨く")).id;

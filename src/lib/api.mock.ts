@@ -140,6 +140,26 @@ export function createMockApi(): Api {
     async setAutostart(enabled) {
       autostart = enabled;
     },
+    async getClaudeSetup() {
+      const home = "C:\\Users\\me";
+      const server = `${home}\\.eitan\\bin\\eitan-mcp.exe`;
+      const config = "Claude\\claude_desktop_config.json";
+      const msix = `${home}\\AppData\\Local\\Packages\\Claude_pzs8sxrjxfjjc\\LocalCache\\Roaming`;
+      // `?no-claude-config` imitates a PC where Claude has not written its configuration yet.
+      const exists = !location.search.includes("no-claude-config");
+      return {
+        snippet: JSON.stringify({ mcpServers: { eitan: { command: server, args: [] } } }, null, 2),
+        server_path: server,
+        server_exists: true,
+        config_files: [
+          { path: `${home}\\AppData\\Roaming\\${config}`, exists: false },
+          { path: `${msix}\\${config}`, exists },
+        ],
+      };
+    },
+    async revealClaudeConfig(index) {
+      console.info(`revealClaudeConfig ${index}`);
+    },
     async closeWindow() {
       console.info("closeWindow");
     },

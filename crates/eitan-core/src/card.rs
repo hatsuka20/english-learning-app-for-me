@@ -71,7 +71,8 @@ pub struct NewCard {
 }
 
 /// `None` leaves a field unchanged. An empty string clears an optional text field, and a list
-/// replaces the current one.
+/// replaces the current one. The `add_` lists are appended afterwards, skipping items already
+/// there.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default)]
 pub struct CardUpdate {
@@ -85,6 +86,9 @@ pub struct CardUpdate {
     pub tags: Option<Vec<String>>,
     pub distractors_ja: Option<Vec<String>>,
     pub distractors_en: Option<Vec<String>>,
+    pub add_tags: Vec<String>,
+    pub add_distractors_ja: Vec<String>,
+    pub add_distractors_en: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -221,14 +225,27 @@ pub fn update(
             &now,
         ),
     )?;
-    if let Some(tags) = &update.tags {
-        tag::set_for_card(&tx, id, &clean_list(tags), &now)?;
+    if let Some(tags) = merged(&current.tags, &update.tags, &update.add_tags) {
+        tag::set_for_card(&tx, id, &tags, &now)?;
     }
-    if let Some(distractors) = &update.distractors_ja {
-        set_distractors(&tx, id, "ja", distractors)?;
-    }
-    if let Some(distractors) = &update.distractors_en {
-        set_distractors(&tx, id, "en", distractors)?;
+    let distractors = [
+        (
+            "ja",
+            &current.distractors_ja,
+            &update.distractors_ja,
+            &update.add_distractors_ja,
+        ),
+        (
+            "en",
+            &current.distractors_en,
+            &update.distractors_en,
+            &update.add_distractors_en,
+        ),
+    ];
+    for (lang, current, replacement, added) in distractors {
+        if let Some(list) = merged(current, replacement, added) {
+            set_distractors(&tx, id, lang, &list)?;
+        }
     }
     let card = get(&tx, id)?;
     tx.commit()?;
@@ -337,6 +354,25 @@ fn clean_list(items: &[String]) -> Vec<String> {
         }
     }
     cleaned
+}
+
+/// The new list of an update, or `None` if it leaves the list as it is. Added items that equal
+/// one already in the list, ignoring case and spacing, are skipped.
+fn merged(
+    current: &[String],
+    replacement: &Option<Vec<String>>,
+    added: &[String],
+) -> Option<Vec<String>> {
+    if replacement.is_none() && added.is_empty() {
+        return None;
+    }
+    let mut list = clean_list(replacement.as_deref().unwrap_or(current));
+    for item in clean_list(added) {
+        if !list.iter().any(|seen| normalize(seen) == normalize(&item)) {
+            list.push(item);
+        }
+    }
+    Some(list)
 }
 
 fn like_pattern(text: &str) -> String {

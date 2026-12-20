@@ -14,7 +14,11 @@ use eitan_core::{
 use serde::Serialize;
 use tauri::{AppHandle, State};
 
-use crate::{autostart, state::AppState};
+use crate::{
+    autostart,
+    claude::{self, ClaudeSetup},
+    state::AppState,
+};
 
 /// What the screens need to choose a message. `detail` is for diagnosis, not for display.
 #[derive(Debug, Serialize)]
@@ -120,4 +124,15 @@ pub fn get_autostart(app: AppHandle) -> CommandResult<Option<bool>> {
 #[tauri::command(async)]
 pub fn set_autostart(app: AppHandle, enabled: bool) -> CommandResult<()> {
     Ok(autostart::set_enabled(&app, enabled)?)
+}
+
+#[tauri::command(async)]
+pub fn get_claude_setup(app: AppHandle) -> ClaudeSetup {
+    claude::setup(&app)
+}
+
+/// `index` is the position in [`ClaudeSetup`]'s list, so that the screen cannot name any path.
+#[tauri::command(async)]
+pub fn reveal_claude_config(index: usize) -> CommandResult<()> {
+    Ok(claude::reveal_config(index)?)
 }

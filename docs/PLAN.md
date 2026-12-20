@@ -386,7 +386,7 @@ Claude デスクトップアプリにローカル MCP サーバ `eitan-mcp.exe` 
 | `add_cards` | `cards[]`: `english`、`japanese`、`kind`、`tags[]`、`context?`、`cloze_target?`、`note?`、`distractors_ja[]`、`distractors_en[]` | カードを追加する。重複は追加せず、既存カードを結果に含めて返す |
 | `search_cards` | `query`、`tag?`、`limit?` | 登録済みかどうかを調べる |
 | `list_tags` | なし | 既存タグを返す。表記ゆれを防ぐために使う |
-| `update_card` | `id` と変更する項目 | 訳の修正、タグや誤答選択肢の追加 |
+| `update_card` | `id` と変更する項目。`tags` などは置き換え、`add_tags`・`add_distractors_ja`・`add_distractors_en` は追加 | 訳の修正、タグや誤答選択肢の追加 |
 | `get_stats` | なし | カード総数、今日の残り、直近 7 日の正答率 |
 
 削除ツールは作らない。削除はアプリの一覧画面からだけ行う。
@@ -411,7 +411,7 @@ Claude デスクトップアプリにローカル MCP サーバ `eitan-mcp.exe` 
 
 ### Claude デスクトップアプリへの登録
 
-1. アプリは起動時に、同梱の `eitan-mcp.exe` を `%USERPROFILE%\.eitan\bin\` にコピーする。版が違うときだけ上書きし、使用中で失敗したら次回起動時に再試行する。
+1. アプリは起動時に、同梱の `eitan-mcp.exe` を `%USERPROFILE%\.eitan\bin\` にコピーする。中身が違うときだけ上書きし、使用中で失敗したら次回起動時に再試行する。同梱には Tauri の `externalBin` を使い、Linux 上のビルドに影響しないよう `src-tauri/tauri.windows.conf.json` に書く。`--db` を付けた開発用の起動ではコピーせず、exe と同じ場所のサーバを `--db` 付きで案内する。
 2. 設定画面に、実際のパスを埋めた次の JSON を表示し、コピーボタンを付ける。
 3. 利用者が Claude デスクトップアプリの `claude_desktop_config.json` に貼り付け、アプリを完全に終了して再起動する([手順](https://modelcontextprotocol.io/docs/develop/connect-local-servers#installing-the-filesystem-server))。
 

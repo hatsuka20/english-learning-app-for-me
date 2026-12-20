@@ -53,8 +53,12 @@ jobs:
           cache: npm
       - uses: Swatinem/rust-cache@v2
       - run: npm ci
-      - run: npm run tauri build
+      # The app bundles the MCP server (src-tauri/tauri.windows.conf.json), so build that first.
       - run: cargo build --release --locked -p eitan-mcp
+      - run: |
+          New-Item -ItemType Directory -Force src-tauri/binaries
+          Copy-Item target/release/eitan-mcp.exe src-tauri/binaries/eitan-mcp-x86_64-pc-windows-msvc.exe
+      - run: npm run tauri build
       - uses: actions/upload-artifact@v7
         with:
           name: eitan-windows-x64

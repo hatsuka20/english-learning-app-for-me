@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { api, errorMessage } from "../../lib/api";
 import type { Settings } from "../../lib/types";
+import { ClaudeSection } from "./ClaudeSection";
 
 const IS_DEBUG_BUILD = import.meta.env.DEV || import.meta.env.TAURI_ENV_DEBUG === "true";
 
@@ -143,71 +144,74 @@ export function SettingsTab() {
 
   const quietHours = settings.quiet_hours ?? DEFAULT_QUIET_HOURS;
   return (
-    <form
-      className="settings"
-      onSubmit={(event) => void save(event)}
-      onChange={() => setNotice(null)}
-    >
-      <h2>常駐とポップアップ</h2>
-      {autostart !== null && (
-        <label className="check">
-          <input type="checkbox" name="autostart" defaultChecked={autostart} />
-          Windows の起動時に常駐する
-        </label>
-      )}
-      {POPUP_FIELDS.map((field) => (
-        <NumberSetting key={field.key} field={field} value={settings[field.key]} />
-      ))}
-      <label className="check">
-        <input
-          type="checkbox"
-          name="pause_in_fullscreen"
-          defaultChecked={settings.pause_in_fullscreen}
-        />
-        全画面のアプリやゲームの使用中は出さない
-      </label>
-      <div className="quiet-hours">
+    <>
+      <form
+        className="settings"
+        onSubmit={(event) => void save(event)}
+        onChange={() => setNotice(null)}
+      >
+        <h2>常駐とポップアップ</h2>
+        {autostart !== null && (
+          <label className="check">
+            <input type="checkbox" name="autostart" defaultChecked={autostart} />
+            Windows の起動時に常駐する
+          </label>
+        )}
+        {POPUP_FIELDS.map((field) => (
+          <NumberSetting key={field.key} field={field} value={settings[field.key]} />
+        ))}
         <label className="check">
           <input
             type="checkbox"
-            checked={quietHoursEnabled}
-            onChange={(event) => setQuietHoursEnabled(event.target.checked)}
+            name="pause_in_fullscreen"
+            defaultChecked={settings.pause_in_fullscreen}
           />
-          静音時間帯
+          全画面のアプリやゲームの使用中は出さない
         </label>
-        {quietHoursEnabled && (
-          <>
+        <div className="quiet-hours">
+          <label className="check">
             <input
-              type="time"
-              name="quiet_start"
-              aria-label="開始"
-              required
-              defaultValue={quietHours.start.slice(0, 5)}
+              type="checkbox"
+              checked={quietHoursEnabled}
+              onChange={(event) => setQuietHoursEnabled(event.target.checked)}
             />
-            から
-            <input
-              type="time"
-              name="quiet_end"
-              aria-label="終了"
-              required
-              defaultValue={quietHours.end.slice(0, 5)}
-            />
-            まで出さない
-          </>
-        )}
-      </div>
+            静音時間帯
+          </label>
+          {quietHoursEnabled && (
+            <>
+              <input
+                type="time"
+                name="quiet_start"
+                aria-label="開始"
+                required
+                defaultValue={quietHours.start.slice(0, 5)}
+              />
+              から
+              <input
+                type="time"
+                name="quiet_end"
+                aria-label="終了"
+                required
+                defaultValue={quietHours.end.slice(0, 5)}
+              />
+              まで出さない
+            </>
+          )}
+        </div>
 
-      <h2>復習</h2>
-      {REVIEW_FIELDS.map((field) => (
-        <NumberSetting key={field.key} field={field} value={settings[field.key]} />
-      ))}
-      <div className="actions">
-        <button type="submit" className="primary">
-          保存
-        </button>
-        {message}
-      </div>
-    </form>
+        <h2>復習</h2>
+        {REVIEW_FIELDS.map((field) => (
+          <NumberSetting key={field.key} field={field} value={settings[field.key]} />
+        ))}
+        <div className="actions">
+          <button type="submit" className="primary">
+            保存
+          </button>
+          {message}
+        </div>
+      </form>
+      <ClaudeSection />
+    </>
   );
 }
 
