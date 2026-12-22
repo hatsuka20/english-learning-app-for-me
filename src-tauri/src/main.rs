@@ -38,6 +38,7 @@ fn main() {
     }
     builder
         .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(shortcut::plugin())
         .plugin(
             tauri_plugin_log::Builder::new()
@@ -60,6 +61,8 @@ fn main() {
             commands::set_autostart,
             commands::get_claude_setup,
             commands::reveal_claude_config,
+            commands::export_data,
+            commands::import_data,
         ])
         .setup(|app| {
             start(app.handle(), db_argument)
@@ -91,6 +94,7 @@ fn start(app: &AppHandle, db_argument: Option<PathBuf>) -> Result<(), Box<dyn st
     let development = db_argument.is_some();
     let db_path = db::default_db_path(db_argument)?;
     app.manage(AppState::open(&db_path)?);
+    app.state::<AppState>().backup();
     claude::init(app, &db_path, development)?;
     tray::init(app)?;
     if let Err(error) = autostart::configure_on_start(app) {

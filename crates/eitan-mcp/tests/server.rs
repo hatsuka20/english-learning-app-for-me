@@ -246,3 +246,44 @@ async fn tool_descriptions_carry_the_instructions_for_claude() {
     assert!(schema.contains("cloze_target"), "{schema}");
     client.cancel().await.unwrap();
 }
+
+/// The desktop extension (`mcpb/manifest.json`) lists the tools for Claude's install screen.
+#[tokio::test]
+async fn the_extension_manifest_matches_the_server() {
+    let manifest: Value = serde_json::from_str(
+        &std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/mcpb/manifest.json"))
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(manifest["name"], "eitan");
+    assert_eq!(manifest["version"], env!("CARGO_PKG_VERSION"));
+    // scripts/set-version.sh keeps every copy of the version the same.
+    let package: Value = serde_json::from_str(
+        &std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../package.json"))
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(package["version"], env!("CARGO_PKG_VERSION"));
+    assert_eq!(manifest["server"]["type"], "binary");
+    assert_eq!(manifest["server"]["entry_point"], "server/eitan-mcp.exe");
+
+    let dir = tempfile::tempdir().unwrap();
+    let client = start(&dir.path().join("eitan.db")).await;
+    let mut served: Vec<String> = client
+        .list_all_tools()
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|tool| tool.name.into())
+        .collect();
+    served.sort();
+    let mut declared: Vec<String> = manifest["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|tool| tool["name"].as_str().unwrap().to_owned())
+        .collect();
+    declared.sort();
+    assert_eq!(declared, served);
+    client.cancel().await.unwrap();
+}

@@ -327,7 +327,7 @@ fn set_distractors(conn: &Connection, card_id: i64, lang: &str, texts: &[String]
     Ok(())
 }
 
-fn find_by_english(conn: &Connection, english: &str) -> Result<Option<i64>> {
+pub(crate) fn find_by_english(conn: &Connection, english: &str) -> Result<Option<i64>> {
     Ok(conn
         .query_row(
             "SELECT id FROM cards WHERE english_norm = ?1",
@@ -337,7 +337,7 @@ fn find_by_english(conn: &Connection, english: &str) -> Result<Option<i64>> {
         .optional()?)
 }
 
-fn required<'a>(text: &'a str, field: &str) -> Result<&'a str> {
+pub(crate) fn required<'a>(text: &'a str, field: &str) -> Result<&'a str> {
     optional(Some(text)).ok_or_else(|| Error::Invalid(format!("{field} must not be empty")))
 }
 

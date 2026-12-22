@@ -1,0 +1,59 @@
+{
+  "manifest_version": "0.3",
+  "name": "eitan",
+  "display_name": "eitan",
+  "version": "0.1.0",
+  "description": "会話の中で英単語・英文を eitan(英語の復習アプリ)に登録する",
+  "long_description": "Claude が訳と紛らわしい誤答選択肢を作り、Windows で動く eitan のデータベース(%USERPROFILE%\\.eitan\\eitan.db)に直接カードを登録します。eitan 本体を先にインストールしておいてください。",
+  "author": {
+    "name": "hatsuka20",
+    "url": "https://github.com/hatsuka20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hatsuka20/english-learning-app-for-me"
+  },
+  "icon": "icon.png",
+  "homepage": "https://github.com/hatsuka20/english-learning-app-for-me",
+  "server": {
+    "type": "binary",
+    "entry_point": "server/eitan-mcp.exe",
+    "mcp_config": {
+      "command": "${__dirname}/server/eitan-mcp.exe",
+      "args": []
+    }
+  },
+  "tools": [
+    {
+      "name": "add_cards",
+      "description": "英単語・英文を復習カードとして登録する"
+    },
+    {
+      "name": "search_cards",
+      "description": "登録済みのカードを探す"
+    },
+    {
+      "name": "list_tags",
+      "description": "登録済みのタグ(出典)の一覧を返す"
+    },
+    {
+      "name": "update_card",
+      "description": "カードを修正する"
+    },
+    {
+      "name": "get_stats",
+      "description": "カードの数と最近の正答率を返す"
+    }
+  ],
+  "keywords": [
+    "english",
+    "vocabulary",
+    "flashcards",
+    "spaced repetition"
+  ],
+  "compatibility": {
+    "platforms": [
+      "win32"
+    ]
+  }
+}

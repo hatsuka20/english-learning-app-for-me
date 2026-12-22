@@ -177,6 +177,16 @@ export function createMockApi(): Api {
       }
       settings = changed;
     },
+    async exportData() {
+      return "C:\\Users\\me\\Documents\\eitan-2026-12-23.json";
+    },
+    async importData() {
+      // As if the file held "imported", "another import" and the existing "tarnished".
+      for (const english of ["imported", "another import"]) {
+        cards = [makeCard({ english, japanese: "読み込んだ" }), ...cards];
+      }
+      return { added: 2, skipped: 1 };
+    },
     async getAutostart() {
       return autostart;
     },

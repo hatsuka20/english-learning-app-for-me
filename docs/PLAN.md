@@ -95,7 +95,7 @@ eitan/
 │  ├─ windows/             # quiz, main(登録・一覧・設定のタブ)
 │  └─ lib/api.ts           # Tauri コマンドの型付きラッパー
 ├─ scripts/                # build-win.sh, run-win.sh
-└─ .github/workflows/      # ci.yml, release.yml
+└─ .github/workflows/      # ci.yml(検査・ビルド・リリース)
 ```
 
 ### 設計上の決まり
@@ -353,7 +353,7 @@ submit_review(card_id, quiz_type, correct, rating, elapsed_ms)
 due_summary() -> { remaining_today, total_cards }
 get_settings / set_settings
 snooze(minutes) / resume
-export_data(path) / import_data(path)
+export_data() / import_data()          # ファイルの選択ダイアログは Rust 側で出す
 mcp_setup_info() -> { exe_path, config_snippet, config_file_candidates }
 ```
 
@@ -479,8 +479,8 @@ scripts/build-win.sh   # クロスビルド。内部で scripts/dev.sh を使う
 - `ci.yml`(push と PR で実行):
   - `ubuntu-latest`: `cargo fmt --check`、`cargo clippy -- -D warnings`、`cargo test --workspace`、`npm run typecheck`、`npm run lint`、`npm test`、`npm run test:ui`
   - `windows-latest`: `tauri build` を実行し、インストーラと `eitan-mcp.exe` を artifact に保存
-- `ci.yml` は `main` への push(PR のマージ)でだけ、両方のジョブが通ったあとにインストーラを GitHub Release(タグ `build-<実行番号>`)に添付する。依頼者の要望で追加した。
-- `release.yml`(`v*` タグで実行): `tauri-action` で NSIS インストーラを GitHub Release に添付する。
+- `ci.yml` は push でだけ、両方のジョブが通ったあとにインストーラと `eitan.mcpb` を GitHub Release に添付する。`main` へのマージでは開発版(タグ `build-<実行番号>`、依頼者の要望で追加)を、`v*` タグではその版を作る。タグと `Cargo.toml` の版が食い違うと失敗する。
+- 当初は別の `release.yml` で `tauri-action` を使う予定だった。ビルド手順を二重に持たないよう、フェーズ 6 で `ci.yml` の `release` ジョブにまとめた。
 - コード署名はしない。初回実行時に SmartScreen の警告が出ることを許容する。
 
 ## 11. 実装フェーズ
@@ -609,7 +609,7 @@ scripts/build-win.sh   # クロスビルド。内部で scripts/dev.sh を使う
 作業:
 
 - JSON エクスポートとインポート。起動時に 1 日 1 回、DB を `%USERPROFILE%\.eitan\backup\` にコピーし 7 世代残す。
-- `release.yml` とインストーラの動作確認。
+- タグでのリリースとインストーラの動作確認(`ci.yml` の `release` ジョブ。`scripts/set-version.sh` で版をそろえる)。
 - `.mcpb` パッケージの作成。
 - `README.md` にインストール手順と Claude 連携の設定手順を書く。
 

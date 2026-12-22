@@ -8,6 +8,7 @@ import type {
   CardUpdate,
   ClaudeSetup,
   DueSummary,
+  ImportSummary,
   NewCard,
   Quiz,
   QuizType,
@@ -39,6 +40,10 @@ export interface Api {
   getClaudeSetup(): Promise<ClaudeSetup>;
   /** Opens Explorer at `config_files[index]` of the setup. */
   revealClaudeConfig(index: number): Promise<void>;
+  /** Asks where to save. The path written, or null if the user cancelled. */
+  exportData(): Promise<string | null>;
+  /** Asks for a file. Null if the user cancelled. */
+  importData(): Promise<ImportSummary | null>;
   closeWindow(): Promise<void>;
 }
 
@@ -59,6 +64,8 @@ const tauriApi: Api = {
   setAutostart: (enabled) => invoke("set_autostart", { enabled }),
   getClaudeSetup: () => invoke("get_claude_setup"),
   revealClaudeConfig: (index) => invoke("reveal_claude_config", { index }),
+  exportData: () => invoke("export_data"),
+  importData: () => invoke("import_data"),
   closeWindow: () => getCurrentWindow().close(),
 };
 
@@ -70,6 +77,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   card_not_found: "このカードはすでに削除されています。",
   duplicate_english: "同じ英語のカードがすでにあります。",
   invalid: "入力内容に誤りがあります。",
+  file: "ファイルを読み書きできませんでした。",
+  not_an_export: "eitan のエクスポートファイルとして読めませんでした。何も変更していません。",
   shortcut:
     "ショートカットを登録できません。書き方が違うか、ほかのアプリが同じキーを使っています。",
 };

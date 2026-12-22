@@ -180,6 +180,8 @@ test.describe("Claude connection", () => {
     const snippet = section.locator("pre");
     await expect(snippet).toContainText('"eitan"');
     await expect(snippet).toContainText("eitan-mcp.exe");
+    // The extension is the other way, without editing any file.
+    await expect(section.getByText(/eitan\.mcpb/)).toBeVisible();
 
     await section.getByRole("button", { name: "コピー" }).click();
     await expect(section.getByRole("status")).toHaveText("コピーしました。");
@@ -296,4 +298,22 @@ test.describe(() => {
     await page.getByRole("link", { name: "設定" }).click();
     await expect(shortcut).toHaveValue("Ctrl+Shift+F2");
   });
+});
+
+test("data can be exported and imported from the settings tab", async ({ page }) => {
+  await page.goto("/#settings");
+  const data = page.getByRole("region", { name: "データ" });
+  await expect(data.getByText("7 日分")).toBeVisible();
+
+  await data.getByRole("button", { name: "エクスポート" }).click();
+  await expect(data.getByRole("status")).toHaveText(
+    "書き出しました: C:\\Users\\me\\Documents\\eitan-2026-12-23.json",
+  );
+
+  await data.getByRole("button", { name: "インポート" }).click();
+  await expect(data.getByRole("status")).toHaveText(
+    "2 枚を追加しました。同じ英語のカードがすでにある 1 枚は、そのままにしました。",
+  );
+  await page.getByRole("link", { name: "一覧" }).click();
+  await expect(page.getByRole("row", { name: /imported/ })).toBeVisible();
 });

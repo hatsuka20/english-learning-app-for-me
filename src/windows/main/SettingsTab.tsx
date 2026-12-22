@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { api, errorMessage } from "../../lib/api";
 import type { Settings } from "../../lib/types";
 import { ClaudeSection } from "./ClaudeSection";
+import { DataSection } from "./DataSection";
 
 const IS_DEBUG_BUILD = import.meta.env.DEV || import.meta.env.TAURI_ENV_DEBUG === "true";
 
@@ -276,6 +277,7 @@ export function SettingsTab() {
         </div>
       </form>
       <ClaudeSection />
+      <DataSection />
     </>
   );
 }

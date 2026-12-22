@@ -3,6 +3,8 @@ name: CI
 on:
   push:
     branches: [main]
+    # A version tag publishes that version; see the release job.
+    tags: ["v*"]
   pull_request:
 
 permissions:
@@ -59,29 +61,36 @@ jobs:
           New-Item -ItemType Directory -Force src-tauri/binaries
           Copy-Item target/release/eitan-mcp.exe src-tauri/binaries/eitan-mcp-x86_64-pc-windows-msvc.exe
       - run: npm run tauri build
+      - name: Pack the Claude desktop extension
+        shell: bash
+        run: scripts/pack-mcpb.sh target/release/eitan-mcp.exe target/release/eitan.mcpb
       - uses: actions/upload-artifact@v7
         with:
           name: eitan-windows-x64
           path: |
             target/release/eitan.exe
             target/release/eitan-mcp.exe
+            target/release/eitan.mcpb
             target/release/bundle/nsis/*.exe
           if-no-files-found: error
-      # The installer alone, so that it is easy to find.
+      # What a user installs, so that it is easy to find.
       - uses: actions/upload-artifact@v7
         with:
           name: eitan-setup
-          path: target/release/bundle/nsis/*.exe
+          path: |
+            target/release/eitan.mcpb
+            target/release/bundle/nsis/*.exe
           if-no-files-found: error
 
-  # Every merge into main publishes its installer, once all checks have passed.
+  # Every merge into main publishes a development build, and a version tag (v1.0.0) publishes
+  # that version. Both run only after all checks have passed.
   release:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push'
     needs: [check, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    # A later merge must not cancel a release half-way, so this job has its own group.
+    # A later push must not cancel a release half-way, so this job has its own group.
     concurrency:
       group: release
       cancel-in-progress: false
@@ -93,11 +102,26 @@ jobs:
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: build-${{ github.run_number }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          RUN: ${{ github.run_number }}
         run: |
-          gh release create "$TAG" setup/*.exe \
+          if [[ $REF_TYPE == tag ]]; then
+            # The installer name carries the version from Cargo.toml (scripts/set-version.sh).
+            installer=setup/bundle/nsis/eitan_${REF_NAME#v}_x64-setup.exe
+            if [[ ! -f $installer ]]; then
+              echo "::error::$REF_NAME does not match the app version: $(ls setup/bundle/nsis)"
+              exit 1
+            fi
+            tag=$REF_NAME
+            title="eitan ${REF_NAME#v}"
+          else
+            tag=build-$RUN
+            title="eitan build $RUN"
+          fi
+          gh release create "$tag" setup/bundle/nsis/*.exe setup/eitan.mcpb \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "eitan build ${{ github.run_number }}" \
+            --title "$title" \
             --generate-notes \
             --latest

@@ -10,9 +10,11 @@ use eitan_core::{
     settings::{self, Settings},
     srs::Rating,
     tag::{self, Tag},
+    transfer::{self, ImportSummary},
 };
 use serde::Serialize;
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, State, WebviewWindow};
+use tauri_plugin_dialog::DialogExt;
 
 use crate::{
     autostart,
@@ -155,4 +157,63 @@ pub fn get_claude_setup(app: AppHandle) -> ClaudeSetup {
 #[tauri::command(async)]
 pub fn reveal_claude_config(index: usize) -> CommandResult<()> {
     Ok(claude::reveal_config(index)?)
+}
+
+/// Asks where to save the export. The path written, or `None` if the user cancelled.
+#[tauri::command(async)]
+pub fn export_data(
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+) -> CommandResult<Option<String>> {
+    let today = state.now()?.date_naive();
+    let Some(path) = window
+        .dialog()
+        .file()
+        .set_parent(&window)
+        .add_filter("eitan のデータ", &["json"])
+        .set_file_name(format!("eitan-{today}.json"))
+        .blocking_save_file()
+    else {
+        return Ok(None);
+    };
+    let path = path.into_path().map_err(file_error)?;
+    let json = state.with_db(|conn, clock| transfer::export(conn, clock))?;
+    std::fs::write(&path, json).map_err(file_error)?;
+    Ok(Some(path.display().to_string()))
+}
+
+/// Asks for an export to add. `None` if the user cancelled.
+#[tauri::command(async)]
+pub fn import_data(
+    window: WebviewWindow,
+    state: State<'_, AppState>,
+) -> CommandResult<Option<ImportSummary>> {
+    let Some(path) = window
+        .dialog()
+        .file()
+        .set_parent(&window)
+        .add_filter("eitan のデータ", &["json"])
+        .blocking_pick_file()
+    else {
+        return Ok(None);
+    };
+    let json =
+        std::fs::read_to_string(path.into_path().map_err(file_error)?).map_err(file_error)?;
+    let summary = state
+        .with_db(|conn, _| transfer::import(conn, &json))
+        .map_err(|error| match error {
+            Error::Invalid(detail) => CommandError {
+                kind: "not_an_export",
+                detail,
+            },
+            other => other.into(),
+        })?;
+    Ok(Some(summary))
+}
+
+fn file_error(error: impl std::fmt::Display) -> CommandError {
+    CommandError {
+        kind: "file",
+        detail: error.to_string(),
+    }
 }
