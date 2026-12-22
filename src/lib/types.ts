@@ -98,3 +98,9 @@ export interface Settings {
   shortcut: string;
   debug_day_offset: number;
 }
+
+export interface ImportSummary {
+  added: number;
+  /** Cards whose English text was already there. They were left as they were. */
+  skipped: number;
+}

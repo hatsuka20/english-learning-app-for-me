@@ -26,6 +26,8 @@ pub fn start(app: AppHandle) {
             }
             // The study day may have changed, or the MCP server may have added cards.
             tray::refresh(&app);
+            // The app may run for days, so a new day's copy is checked for here too.
+            app.state::<AppState>().backup();
         }
     });
 }

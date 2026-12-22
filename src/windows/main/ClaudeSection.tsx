@@ -45,6 +45,11 @@ export function ClaudeSection() {
       <p>
         Claude デスクトップアプリに単語の意味を尋ねると、そのまま eitan に登録されるようになります。
       </p>
+      <p>
+        いちばん簡単なのは、GitHub の Releases から <code>eitan.mcpb</code>{" "}
+        をダウンロードしてダブルクリックし、Claude
+        の画面で「インストール」を押す方法です。設定ファイルを編集せずに済みます。うまくいかないときは、次の手順で設定ファイルに登録します(両方は行わないでください)。
+      </p>
       {setup && existing && (
         <ol>
           <li>

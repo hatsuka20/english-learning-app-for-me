@@ -1,13 +1,15 @@
 use std::{
-    path::Path,
+    path::{Path, PathBuf},
     sync::{Mutex, MutexGuard, PoisonError},
 };
 
 use chrono::{DateTime, FixedOffset, Local, TimeDelta};
-use eitan_core::{Connection, Result, clock::Clock, db, settings};
+use eitan_core::{Connection, Result, backup, clock::Clock, db, settings};
 
 pub struct AppState {
     conn: Mutex<Connection>,
+    /// Where the daily copies of the database go: `backup` next to it.
+    backup_dir: PathBuf,
     popup: Mutex<PopupTimes>,
 }
 
@@ -22,6 +24,7 @@ impl AppState {
     pub fn open(path: &Path) -> Result<Self> {
         Ok(Self {
             conn: Mutex::new(db::open(path)?),
+            backup_dir: path.parent().unwrap_or(Path::new(".")).join("backup"),
             popup: Mutex::default(),
         })
     }
@@ -34,6 +37,15 @@ impl AppState {
         let mut conn = lock(&self.conn);
         let clock = SystemClock::new(&conn)?;
         f(&mut conn, &clock)
+    }
+
+    /// Makes today's copy of the database unless it exists.
+    pub fn backup(&self) {
+        match self.with_db(|conn, clock| backup::daily(conn, &self.backup_dir, clock)) {
+            Ok(Some(path)) => log::info!("backed up the database to {}", path.display()),
+            Ok(None) => {}
+            Err(error) => log::error!("cannot back up the database: {error}"),
+        }
     }
 
     pub fn now(&self) -> Result<DateTime<FixedOffset>> {
