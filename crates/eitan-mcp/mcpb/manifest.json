@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "eitan",
   "display_name": "eitan",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "会話の中で英単語・英文を eitan(英語の復習アプリ)に登録する",
   "long_description": "Claude が訳と紛らわしい誤答選択肢を作り、Windows で動く eitan のデータベース(%USERPROFILE%\\.eitan\\eitan.db)に直接カードを登録します。eitan 本体を先にインストールしておいてください。",
   "author": {

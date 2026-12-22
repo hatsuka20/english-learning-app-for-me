@@ -927,7 +927,7 @@ checksum = "d0881ea181b1df73ff77ffaaf9c7544ecc11e82fba9b5f27b262a3c73a332555"
 
 [[package]]
 name = "eitan-app"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "chrono",
  "eitan-core",
@@ -948,7 +948,7 @@ dependencies = [
 
 [[package]]
 name = "eitan-core"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "chrono",
  "fsrs",
@@ -963,7 +963,7 @@ dependencies = [
 
 [[package]]
 name = "eitan-mcp"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "chrono",
